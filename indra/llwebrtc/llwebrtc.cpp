@@ -59,12 +59,14 @@ using namespace std::chrono_literals;
 namespace llwebrtc
 {
 #if WEBRTC_WIN
-static int16_t PLAYOUT_DEVICE_DEFAULT = webrtc::AudioDeviceModule::kDefaultCommunicationDevice;
-static int16_t RECORD_DEVICE_DEFAULT  = webrtc::AudioDeviceModule::kDefaultCommunicationDevice;
+static int16_t PLAYOUT_DEVICE_DEFAULT = webrtc::AudioDeviceModule::kDefaultDevice;
+static int16_t RECORD_DEVICE_DEFAULT  = webrtc::AudioDeviceModule::kDefaultDevice;
 #else
 static int16_t PLAYOUT_DEVICE_DEFAULT = 0;
 static int16_t RECORD_DEVICE_DEFAULT  = 0;
 #endif
+
+constexpr int32_t MIC_CAPTURE_STOP_DELAY_MS = 40;
 
 
 //
@@ -279,19 +281,18 @@ void LLWebRTCAudioDeviceModule::SetTuning(bool tuning, bool mute)
     tuning_ = tuning;
     if (tuning)
     {
-        // Ensure capture is running (it's normally already running -- capture is
-        // session-long) so the mic-level meter works, and stop rendering the
-        // call while tuning.  The recording calls are no-ops if capture is
-        // already active, so this won't cold-start it.
+        // Ensure capture is running so the mic-level meter works, and stop rendering
+        // the call while tuning.  The recording calls are no-ops if capture is already
+        // active (it may not be, with "stop capture while muted" enabled).
         inner_->InitMicrophone();
         inner_->InitRecording();
         inner_->StartRecording();
         inner_->StopPlayout();
     }
-    // On exit, capture is deliberately left running (mute is handled by gain,
-    // not by stopping the device, so there's no AEC cold-start hiss).  Playout
-    // is restored by the caller via workerOpenPlayout(), keeping it gated on
-    // there being a connection to render.
+    // On exit, capture is left running here; with "stop capture while muted" the
+    // caller (setTuningMode) stops it again if we're muted or have no connection.
+    // Playout is restored by the caller via workerOpenPlayout(), keeping it gated
+    // on there being a connection to render.
 }
 
 //
@@ -496,7 +497,7 @@ bool LLWebRTCImpl::terminate()
             {
                 for (auto& connection : connections)
                 {
-                    connection->closeOnSignalingThread();
+                    connection->closeOnSignalingThread(true);
                 }
                 // Destroy the connections here, on the signaling thread, while
                 // it's still running.
@@ -656,16 +657,21 @@ void LLWebRTCImpl::unsetDevicesObserver(LLWebRTCDevicesObserver *observer)
 }
 
 // must be run in the worker thread.  Selects the configured capture device and
-// starts recording.  Capture runs the whole time voice is enabled (it's never
-// stopped for mute or between calls, so the AEC never cold-starts -- there's no
-// hiss on unmute), so this is a no-op when already recording.  Device changes
-// go through workerDeployDevices(), which stops recording first to force a
-// clean re-select; voice off goes through setVoiceEnabled(false).
+// starts recording.  By default capture only runs while unmuted and once a
+// connection's audio is established.  With "stop capture while muted" disabled,
+// capture runs the whole time voice is enabled (never stopped for mute or between
+// calls, so the AEC never cold-starts -- no hiss on unmute), so this is a no-op
+// when already recording.  Device changes go through workerDeployDevices(), which stops
+// recording first to force a clean re-select; voice off goes through setVoiceEnabled(false).
 void LLWebRTCImpl::workerStartRecording()
 {
     // Only run capture while voice is enabled, and never cold-start it when
-    // it's already running (that would cause the unmute hiss).
-    if (!mDeviceModule || !mVoiceEnabled || mDeviceModule->Recording())
+    // it's already running (that would cause the unmute hiss).  With "stop
+    // capture while muted", also hold it off while muted or with no connection's
+    // audio is established.
+    if (!mDeviceModule || !mVoiceEnabled || mDeviceModule->Recording() ||
+        (mStopCaptureOnMute.load() && !mTuningMode &&
+        (mMute || !mAudioEstablished)))
     {
         // <FS:minerjr> [FIRE-36022]
         // If the device is not avaiable, then make sure the flag for the WebRTC updated devices flag is turned off for the co-routine
@@ -700,25 +706,38 @@ void LLWebRTCImpl::workerStartRecording()
     // Flag the device is being interacted with for the Co-routine in case something goes wrong.
     gWebRTCUpdateDevices = true;
     // </FS:minerjr> [FIRE-36022]
+    int32_t result = 0;
 #if WEBRTC_WIN
     if (recordingDevice < 0)
     {
-        mDeviceModule->SetRecordingDevice((webrtc::AudioDeviceModule::WindowsDeviceType)recordingDevice);
+        result = mDeviceModule->SetRecordingDevice((webrtc::AudioDeviceModule::WindowsDeviceType)recordingDevice);
     }
     else
     {
-        mDeviceModule->SetRecordingDevice(recordingDevice);
+        result = mDeviceModule->SetRecordingDevice(recordingDevice);
     }
 #else
-    mDeviceModule->SetRecordingDevice(recordingDevice);
+    result = mDeviceModule->SetRecordingDevice(recordingDevice);
 #endif
-    mDeviceModule->InitMicrophone();
+    if (result != 0)
+    {
+        RTC_LOG(LS_WARNING) << "workerStartRecording: SetRecordingDevice(" << recordingDevice << ") failed " << result;
+    }
+
+    result = mDeviceModule->InitMicrophone();
+    if (result != 0)
+    {
+        RTC_LOG(LS_WARNING) << "workerStartRecording: InitMicrophone failed " << result;
+    }
+
     mDeviceModule->SetStereoRecording(false);
     // A newly-selected capture device may default its hardware AEC/AGC/NS on;
     // disable before InitRecording so the recording stream is configured to
     // use only WebRTC's software APM.
     workerDisableBuiltInAudioProcessing();
-    mDeviceModule->InitRecording();
+    // With "stop capture while muted", capture as media; otherwise as communications.
+    mDeviceModule->ForceInitRecording(mStopCaptureOnMute.load() ? webrtc::AudioDeviceModule::AudioCategory::kMedia
+                                                                : webrtc::AudioDeviceModule::AudioCategory::kCommunications);
     mDeviceModule->ForceStartRecording();
 }
 
@@ -731,10 +750,7 @@ void LLWebRTCImpl::workerStartPlayout()
 {
     // Only run playout while voice is enabled and there's a connection to
     // render (running the output device otherwise is heard as a buzz).
-    // <FS:TJ> Fix default voice output device always being used instead of the chosen device
-    //if (!mDeviceModule || !mVoiceEnabled || mTuningMode || mDeviceModule->Playing() || mPeerConnections.empty())
     if (!mDeviceModule || !mVoiceEnabled || mTuningMode || mPeerConnections.empty())
-    // </FS:TJ>
     {
         // <FS:minerjr> [FIRE-36022]
         // If the device is not avaiable, then make sure the flag for the WebRTC updated devices flag is turned off for the co-routine
@@ -765,7 +781,6 @@ void LLWebRTCImpl::workerStartPlayout()
         }
     }
 
-    // <FS:TJ> Fix default voice output device always being used instead of the chosen device
     if (mDeviceModule->Playing())
     {
         if (mDeviceModule->GetPlayoutDevice() == playoutDevice)
@@ -775,7 +790,6 @@ void LLWebRTCImpl::workerStartPlayout()
 
         mDeviceModule->StopPlayout();
     }
-    // </FS:TJ>
 
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
     // Flag the device is being interacted with for the Co-routine in case something goes wrong.
@@ -804,7 +818,7 @@ void LLWebRTCImpl::workerStartPlayout()
 // state.  To merely bring playout up when a connection is established (without
 // disturbing the connection's own mute/track management) call
 // workerOpenPlayout() directly -- see startPlayout().
-void LLWebRTCImpl::workerDeployDevices()
+void LLWebRTCImpl::workerDeployDevices(bool reset_module)
 {
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
     try // Try catch needed for uniquie lock as will throw an exception if a second lock is attempted or the mutex is invalid
@@ -827,10 +841,59 @@ void LLWebRTCImpl::workerDeployDevices()
         return;
     }
 
+    // <FS:TJ> Try and help crash on Mac with device changes
+    // If the ADM is mid-transition, back off and keep trying for ~5s total
+#if WEBRTC_MAC
+    const bool adm_mid_transition =
+        (mDeviceModule->PlayoutIsInitialized() && !mDeviceModule->Playing()) ||
+        (mDeviceModule->RecordingIsInitialized() && !mDeviceModule->Recording());
+    if (adm_mid_transition)
+    {
+        if (mDeployBackoffs++ < 20)
+        {
+            RTC_LOG(LS_WARNING) << "workerDeployDevices: ADM mid-transition, backing off (" << mDeployBackoffs << ")";
+            mWorkerThread->PostDelayedTask([this, reset_module]
+            {
+                workerDeployDevices(reset_module || mDevicesDeployingNeedsReset.exchange(false, std::memory_order_relaxed));
+            }, webrtc::TimeDelta::Millis(250));
+            return;
+        }
+        if (mDeviceModule->PlayoutIsInitialized() && !mDeviceModule->Playing())
+        {
+            mDeviceModule->StopPlayout();
+        }
+        if (mDeviceModule->RecordingIsInitialized() && !mDeviceModule->Recording())
+        {
+            mDeviceModule->ForceStopRecording();
+        }
+    }
+    mDeployBackoffs = 0;
+#endif
+    // </FS:TJ>
+
     // Stop first so the start helpers (which no-op when already running) will
     // re-select the now-current device.
-    mDeviceModule->StopPlayout();
-    mDeviceModule->ForceStopRecording();
+    if (mDeviceModule->Playing())
+    {
+        mDeviceModule->StopPlayout();
+    }
+    if (mDeviceModule->Recording())
+    {
+        mDeviceModule->ForceStopRecording();
+    }
+    if (reset_module && (mDeviceModule->RecordingIsInitialized() || mDeviceModule->PlayoutIsInitialized()))
+    {
+        int32_t result = mDeviceModule->ForceTerminate();
+        if (result != 0)
+        {
+            RTC_LOG(LS_WARNING) << "workerDeployDevices: ForceTerminate failed: " << result;
+        }
+        result = mDeviceModule->Init();
+        if (result != 0)
+        {
+            RTC_LOG(LS_WARNING) << "workerDeployDevices: Init failed: " << result;
+        }
+    }
 
     workerStartRecording();
     workerStartPlayout();
@@ -856,7 +919,11 @@ void LLWebRTCImpl::workerDeployDevices()
             }
             if (1 < mDevicesDeploying.fetch_sub(1, std::memory_order_relaxed))
             {
-                mWorkerThread->PostTask([this] { workerDeployDevices(); });
+                mWorkerThread->PostTask([this]
+                {
+                    bool reset = mDevicesDeployingNeedsReset.exchange(false, std::memory_order_relaxed);
+                    workerDeployDevices(reset);
+                });
             }
         });
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
@@ -899,7 +966,7 @@ void LLWebRTCImpl::setCaptureDevice(const std::string &id)
     if (mRecordingDevice != id)
     {
         mRecordingDevice = id;
-        deployDevices();
+        deployDevices(false);
     }
 }
 
@@ -908,7 +975,7 @@ void LLWebRTCImpl::setRenderDevice(const std::string &id)
     if (mPlayoutDevice != id)
     {
         mPlayoutDevice = id;
-        deployDevices();
+        deployDevices(false);
     }
 }
 
@@ -924,11 +991,11 @@ void LLWebRTCImpl::setVoiceEnabled(bool enable)
             }
             if (enable)
             {
-                // Voice on: start the capture device (it then stays running
-                // across calls and mute/unmute), and start playout if there's
-                // already a connection to render.
+                // Voice on: start the capture device (with "stop capture while muted" disabled
+                // it then stays running across calls and mute/unmute), and start playout if
+                // there's already a connection to render.
                 mDeviceModule->Init();
-                workerDeployDevices();
+                workerDeployDevices(false);
             }
             else
             {
@@ -941,10 +1008,38 @@ void LLWebRTCImpl::setVoiceEnabled(bool enable)
         });
 }
 
+void LLWebRTCImpl::setStopCaptureOnMute(bool stop)
+{
+    if (mStopCaptureOnMute.exchange(stop) == stop)
+    {
+        return;
+    }
+
+    mWorkerThread->PostTask([this, stop]
+    {
+        if (!mVoiceEnabled || !mDeviceModule || mTuningMode)
+        {
+            return;
+        }
+        if (stop)
+        {
+            if (mMute || !mAudioEstablished)
+            {
+                intSetMute(true, MIC_CAPTURE_STOP_DELAY_MS);
+            }
+        }
+        else
+        {
+            intSetMute(false, 0);
+        }
+    });
+}
+
 // updateDevices needs to happen on the worker thread.
 void LLWebRTCImpl::updateDevices()
 {
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
+    bool reset_module = false;
     try // Try catch needed for uniquie lock as will throw an exception if a second lock is attempted or the mutex is invalid
     {
     // Attempt to lock the access to the audio device, wait up to 1 second for other threads to unlock.
@@ -961,6 +1056,43 @@ void LLWebRTCImpl::updateDevices()
         return;
     }
 
+    // Snapshot the previous lists so we can diff them against the freshly
+    // enumerated ones below -- both to detect whether the currently-selected
+    // playout/recording device disappeared (which forces a module reset)
+    // and to report any devices that are newly present (for diagnostics).
+    LLWebRTCVoiceDeviceList previousPlayoutDeviceList = mPlayoutDeviceList;
+    LLWebRTCVoiceDeviceList previousRecordingDeviceList = mRecordingDeviceList;
+
+    auto deviceStillPresent = [](const LLWebRTCVoiceDeviceList& list, const std::string& id) -> bool
+    {
+        if (id.empty() || id == "Default")
+        {
+            return true;
+        }
+        return std::any_of(list.begin(), list.end(),
+            [&id](const LLWebRTCVoiceDevice& device) { return device.mID == id; });
+    };
+
+    // Logs any device present in newList that wasn't present in oldList.
+    auto logNewlyAddedDevices = [](const LLWebRTCVoiceDeviceList& oldList,
+        const LLWebRTCVoiceDeviceList& newList,
+        const char* label)
+    {
+        for (const auto& device : newList)
+        {
+            bool wasPresent = std::any_of(oldList.begin(), oldList.end(),
+                [&device](const LLWebRTCVoiceDevice& old_device) { return old_device.mID == device.mID; });
+            if (!wasPresent)
+            {
+                RTC_LOG(LS_INFO) << "updateDevices: " << label << " device added: name='" << device.mDisplayName
+                    << "' id='" << device.mID << "'";
+            }
+        }
+    };
+
+    bool hadPlayoutDevice = deviceStillPresent(mPlayoutDeviceList, mPlayoutDevice);
+    bool hadRecordingDevice = deviceStillPresent(mRecordingDeviceList, mRecordingDevice);
+
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
     // Flag the device is being interacted with for the Co-routine in case something goes wrong.
     gWebRTCUpdateDevices = true;
@@ -968,12 +1100,21 @@ void LLWebRTCImpl::updateDevices()
     int16_t renderDeviceCount  = mDeviceModule->PlayoutDevices();
 
     mPlayoutDeviceList.clear();
+    std::string newDefaultPlayoutDeviceGuid;
 #if WEBRTC_WIN
     int16_t index = 0;
 #else
     // index zero is always "Default" for darwin/linux,
     // which is a special case, so skip it.
     int16_t index = 1;
+    {
+        char name[webrtc::kAdmMaxDeviceNameSize];
+        char guid[webrtc::kAdmMaxGuidSize];
+        if (renderDeviceCount > 0 && mDeviceModule->PlayoutDeviceName(0, name, guid) == 0)
+        {
+            newDefaultPlayoutDeviceGuid = guid;
+        }
+    }
 #endif
     for (; index < renderDeviceCount; index++)
     {
@@ -987,12 +1128,21 @@ void LLWebRTCImpl::updateDevices()
     int16_t captureDeviceCount        = mDeviceModule->RecordingDevices();
 
     mRecordingDeviceList.clear();
+    std::string newDefaultRecordingDeviceGuid;
 #if WEBRTC_WIN
     index = 0;
 #else
     // index zero is always "Default" for darwin/linux,
     // which is a special case, so skip it.
     index = 1;
+    {
+        char name[webrtc::kAdmMaxDeviceNameSize];
+        char guid[webrtc::kAdmMaxGuidSize];
+        if (captureDeviceCount > 0 && mDeviceModule->RecordingDeviceName(0, name, guid) == 0)
+        {
+            newDefaultRecordingDeviceGuid = guid;
+        }
+    }
 #endif
     for (; index < captureDeviceCount; index++)
     {
@@ -1005,6 +1155,9 @@ void LLWebRTCImpl::updateDevices()
 
     RTC_LOG(LS_INFO) << "updateDevices, playout count: " << renderDeviceCount << "; capture count: " << captureDeviceCount;
 
+    logNewlyAddedDevices(previousPlayoutDeviceList, mPlayoutDeviceList, "playout");
+    logNewlyAddedDevices(previousRecordingDeviceList, mRecordingDeviceList, "recording");
+
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
     // Flag the device is no longer being interacted with for the Co-routine in case something goes wrong.
     gWebRTCUpdateDevices = false;
@@ -1013,7 +1166,39 @@ void LLWebRTCImpl::updateDevices()
     {
         observer->OnDevicesChanged(mPlayoutDeviceList, mRecordingDeviceList);
     }
+
+    // Force a reinit if a device in use disappeared from the list.
+    bool lostPlayoutDevice = hadPlayoutDevice && !deviceStillPresent(mPlayoutDeviceList, mPlayoutDevice);
+    bool lostRecordingDevice = hadRecordingDevice && !deviceStillPresent(mRecordingDeviceList, mRecordingDevice);
+
+    // Force a reinit if the OS-resolved default device changed
+    // On windows this is going to be unused.
+    bool defaultPlayoutChanged = mPlayoutDevice == "Default"
+        && mHaveDefaultPlayoutDeviceGuid
+        && !newDefaultPlayoutDeviceGuid.empty()
+        && mDefaultPlayoutDeviceGuid != newDefaultPlayoutDeviceGuid;
+    bool defaultRecordingChanged = mRecordingDevice == "Default"
+        && mHaveDefaultRecordingDeviceGuid
+        && !newDefaultRecordingDeviceGuid.empty()
+        && mDefaultRecordingDeviceGuid != newDefaultRecordingDeviceGuid;
+
+    if (defaultPlayoutChanged)
+    {
+        RTC_LOG(LS_INFO) << "updateDevices: default playout device changed";
+    }
+    if (defaultRecordingChanged)
+    {
+        RTC_LOG(LS_INFO) << "updateDevices: default recording device changed";
+    }
+
+    mDefaultPlayoutDeviceGuid = newDefaultPlayoutDeviceGuid;
+    mDefaultRecordingDeviceGuid = newDefaultRecordingDeviceGuid;
+    mHaveDefaultPlayoutDeviceGuid = true;
+    mHaveDefaultRecordingDeviceGuid = true;
+
     // <FS:minerjr> [FIRE-36022] - Removing my USB headset crashes entire viewer
+    //bool reset_module = lostPlayoutDevice || lostRecordingDevice || defaultPlayoutChanged || defaultRecordingChanged;
+    reset_module = lostPlayoutDevice || lostRecordingDevice || defaultPlayoutChanged || defaultRecordingChanged;
     }
     // There are two exceptions that unique_lock can trigger, operation_not_permitted or resource_deadlock_would_occur
     catch (const std::system_error& e)
@@ -1046,14 +1231,28 @@ void LLWebRTCImpl::updateDevices()
     }
     // </FS:minerjr> [FIRE-36022]
 
-    deployDevices();
+    deployDevices(reset_module);
 }
 
 void LLWebRTCImpl::OnDevicesUpdated()
 {
     // OnDevicesUpdated() is called on macOS CoreAudio's device-change callback
     // thread.  Calling updateDevices() on that thread causes a deadlock.
+    // <FS:TJ> Try and help crash on Mac with device changes
+    // Batch device change events and delay the update to avoid racing stream restarts
+#if WEBRTC_MAC
+    if (!mDevicesUpdatePending.exchange(true))
+    {
+        mWorkerThread->PostDelayedTask([this]
+        {
+            mDevicesUpdatePending.store(false);
+            updateDevices();
+        }, webrtc::TimeDelta::Millis(1500));
+    }
+#else
     mWorkerThread->PostTask([this] { updateDevices(); });
+#endif
+    // </FS:TJ>
 }
 
 
@@ -1073,6 +1272,11 @@ void LLWebRTCImpl::setTuningMode(bool enable)
             mDeviceModule->SetTuning(mTuningMode, mMute);
             if (!mTuningMode)
             {
+                if (mStopCaptureOnMute.load() && (mMute || !mAudioEstablished))
+                {
+                    intSetMute(true, MIC_CAPTURE_STOP_DELAY_MS);
+                }
+
                 // Restore playout after tuning, gated on there being a
                 // connection to render (so the output device isn't left
                 // spinning with no engine data).
@@ -1097,15 +1301,22 @@ void LLWebRTCImpl::setTuningMode(bool enable)
         });
 }
 
-void LLWebRTCImpl::deployDevices()
+void LLWebRTCImpl::deployDevices(bool reset_module)
 {
     if (0 < mDevicesDeploying.fetch_add(1, std::memory_order_relaxed))
     {
+        if (reset_module)
+        {
+            mDevicesDeployingNeedsReset.store(true, std::memory_order_relaxed);
+        }
         return;
     }
     mWorkerThread->PostTask(
-        [this] {
-            workerDeployDevices();
+        [this, reset_module] {
+
+            bool reset = mDevicesDeployingNeedsReset.exchange(false, std::memory_order_relaxed);
+            reset |= reset_module;
+            workerDeployDevices(reset);
         });
 }
 
@@ -1150,14 +1361,72 @@ void LLWebRTCImpl::setMute(bool mute, int delay_ms)
 void LLWebRTCImpl::intSetMute(bool mute, int delay_ms)
 {
     // Mute by zeroing the captured (post-APM) gain; the sender track is also
-    // disabled per connection (see LLWebRTCPeerConnectionImpl::setMute).  The
-    // capture device deliberately stays running for the whole session, so
-    // muting/unmuting never stops or starts it -- that's what avoids the AEC
-    // cold-start hiss on unmute.  Capture start/stop is tied to device
-    // selection (workerStartRecording) and shutdown, not to mute.
+    // disabled per connection (see LLWebRTCPeerConnectionImpl::setMute). By
+    // default the capture device stops after the mute delay and restarts on
+    // unmute. With "stop capture while muted" disabled, it stays running for
+    // the whole session, so muting/unmuting never stops or starts it -- that's
+    // what avoids the AEC cold-start hiss on unmute.
     if (mPeerCustomProcessor)
     {
         mPeerCustomProcessor->setGain(mMute ? 0.0f : mGain);
+    }
+
+    if (mute && !mStopCaptureOnMute.load())
+    {
+        return;
+    }
+
+    // Prevent a delayed stop from an earlier mute from stopping a newly restarted recording after a rapid mute/unmute.
+    static std::atomic<uint32_t> mute_sequence(0);
+    uint32_t current_sequence = ++mute_sequence;
+
+    auto setRecording = [this, current_sequence](bool start)
+    {
+        if (!mDeviceModule || !mVoiceEnabled || mTuningMode ||
+            current_sequence != mute_sequence.load())
+        {
+            return;
+        }
+
+        // <FS:TJ> [FIRE-36022] - Removing my USB headset crashes entire viewer
+        try
+        {
+        std::unique_lock lock(gAudioDeviceMutex, 1s);
+        if (!lock.owns_lock())
+        {
+            return;
+        }
+
+        gWebRTCUpdateDevices = true;
+        // </FS:TJ>
+        mDeviceModule->ForceStopRecording();
+        if (start)
+        {
+            mDeviceModule->ForceInitRecording(mStopCaptureOnMute.load() ? webrtc::AudioDeviceModule::AudioCategory::kMedia
+                                                                        : webrtc::AudioDeviceModule::AudioCategory::kCommunications);
+            mDeviceModule->ForceStartRecording();
+        }
+        // <FS:TJ> [FIRE-36022] - Removing my USB headset crashes entire viewer
+        gWebRTCUpdateDevices = false;
+        }
+        catch (const std::exception& e)
+        {
+            mLogSink->OnLogMessage(std::string("Exception: WebRTC: ") + e.what());
+            gWebRTCUpdateDevices = false;
+        }
+        // </FS:TJ>
+    };
+
+    if (mute)
+    {
+        mWorkerThread->PostDelayedTask([setRecording]
+        {
+            setRecording(false);
+        }, webrtc::TimeDelta::Millis(delay_ms));
+    }
+    else
+    {
+        mWorkerThread->PostTask([setRecording] { setRecording(true); });
     }
 }
 
@@ -1169,18 +1438,20 @@ LLWebRTCPeerConnectionInterface *LLWebRTCImpl::newPeerConnection()
 {
     webrtc::scoped_refptr<LLWebRTCPeerConnectionImpl> peerConnection = webrtc::scoped_refptr<LLWebRTCPeerConnectionImpl>(new webrtc::RefCountedObject<LLWebRTCPeerConnectionImpl>(mEnv));
     peerConnection->init(this);
-    if (mPeerConnections.empty())
+    bool first_connection = mPeerConnections.empty();
+    mPeerConnections.emplace_back(peerConnection);
+    if (first_connection)
     {
         intSetMute(mMute);
     }
-    mPeerConnections.emplace_back(peerConnection);
 
     // Playout is intentionally NOT started here.  This runs when the connection
     // is created/connecting; starting the output device now leaves it spinning
     // with no decoded audio during the handshake, which is heard as a buzz.
     // Playout is started from OnConnectionChange(kConnected) instead, once audio
-    // is actually established (see startPlayout()).  Capture follows
-    // voice-enabled state, so it's not touched here either.
+    // is actually established (see startPlayout()).  Capture isn't started here
+    // either: with "stop capture while muted" it waits for audio to be
+    // established, and the first connection's intSetMute() above may only stop it.
 
     peerConnection->enableSenderTracks(false);
     peerConnection->resetMute();
@@ -1197,10 +1468,12 @@ void LLWebRTCImpl::freePeerConnection(LLWebRTCPeerConnectionInterface* peer_conn
         mPeerConnections.erase(it);
         if (mPeerConnections.empty())
         {
+            mAudioEstablished = false;
             intSetMute(true);
             // Last connection gone: stop playout (there's nothing to render).
-            // Capture stays running while voice is enabled so it's ready -- with
-            // no cold-start hiss -- when the next call comes up.  But if voice
+            // Capture stays running while voice is enabled so it's ready -- with no
+            // cold-start hiss -- when the next call comes up, unless "stop capture while
+            // muted" is on (intSetMute(true) above stops it).  But if voice
             // has been disabled, stop capture now: setVoiceEnabled(false) tried
             // to, but the engine's send stream was still active then (and the
             // engine's own StopRecording is intentionally a no-op), so the stop
@@ -1210,7 +1483,10 @@ void LLWebRTCImpl::freePeerConnection(LLWebRTCPeerConnectionInterface* peer_conn
                 {
                     if (mDeviceModule)
                     {
-                        mDeviceModule->StopPlayout();
+                        if (mDeviceModule->Playing())
+                        {
+                            mDeviceModule->StopPlayout();
+                        }
                         if (!mVoiceEnabled)
                         {
                             mDeviceModule->ForceStopRecording();
@@ -1223,17 +1499,27 @@ void LLWebRTCImpl::freePeerConnection(LLWebRTCPeerConnectionInterface* peer_conn
 
 void LLWebRTCImpl::startPlayout()
 {
-    // Called when a connection's audio is established.  Only playout is started
-    // here: it's gated on there being a connection to render, because running
-    // the output device with no engine data is heard as a buzz.  Capture is
-    // NOT touched here -- it follows voice-enabled state (setVoiceEnabled), so
-    // it's already running if voice is on and must stay off if voice is off.
-    // Starting it here would also let a stray kConnected during voice-disable
-    // teardown re-open the mic.
+    // Called when a connection's audio is established.  Playout is started here:
+    // it's gated on there being a connection to render, because running the
+    // output device with no engine data is heard as a buzz.
+    // Capture normally follows voice-enabled state (setVoiceEnabled), so it's
+    // already running if voice is on. The exception is "stop capture while
+    // muted", where it's held off until unmuted and audio is established.
+    // workerStartRecording() is gated on mVoiceEnabled, so this can't re-open
+    // the mic during voice-disable teardown.
     mWorkerThread->PostTask(
         [this]()
         {
+            if (mPeerConnections.empty())
+            {
+                return;
+            }
+            mAudioEstablished = true;
             workerStartPlayout();
+            if (mStopCaptureOnMute.load())
+            {
+                workerStartRecording();
+            }
         });
 }
 
@@ -1286,13 +1572,13 @@ void LLWebRTCPeerConnectionImpl::terminate()
     mWebRTCImpl->PostSignalingTask(
         [self]()
         {
-            self->closeOnSignalingThread();
+            self->closeOnSignalingThread(false);
             self->mPendingJobs--;
         });
 }
 
 // Signaling thread only.
-void LLWebRTCPeerConnectionImpl::closeOnSignalingThread()
+void LLWebRTCPeerConnectionImpl::closeOnSignalingThread(bool webrtc_terminate)
 {
     // Stop issuing stats requests; one may already be in flight, and
     // Close() below will flush it.
@@ -1343,13 +1629,16 @@ void LLWebRTCPeerConnectionImpl::closeOnSignalingThread()
         observer->OnPeerConnectionClosed();
     }
 
-    // Nothing may call back into the viewer past this point.  Connections
-    // closed while the viewer is still running unset themselves as observers
-    // when they're destroyed, but any that are left for llwebrtc::terminate()
-    // to close deliberately don't -- they're torn down as soon as it returns,
-    // so a late callback would be reaching into freed memory.
-    mSignalingObserverList.clear();
-    mDataObserverList.clear();
+    if (webrtc_terminate)
+    {
+        // Nothing may call back into the viewer past this point.  Connections
+        // closed while the viewer is still running unset themselves as observers
+        // when they're destroyed, but any that are left for llwebrtc::terminate()
+        // to close deliberately don't -- they're torn down as soon as it returns,
+        // so a late callback would be reaching into freed memory.
+        mSignalingObserverList.clear();
+        mDataObserverList.clear();
+    }
 }
 
 void LLWebRTCPeerConnectionImpl::setSignalingObserver(LLWebRTCSignalingObserver *observer) { mSignalingObserverList.emplace_back(observer); }
@@ -1720,9 +2009,10 @@ void LLWebRTCPeerConnectionImpl::OnConnectionChange(webrtc::PeerConnectionInterf
         case webrtc::PeerConnectionInterface::PeerConnectionState::kConnected:
         {
             // Audio is established now -- start playout for this connection.
-            // (Capture follows voice-enabled state, so it's already running and
-            // isn't touched here.)  Doing playout here rather than at connection
-            // creation avoids running the output device with no decoded audio
+            // (Capture normally follows voice-enabled state, so it's already running;
+            // startPlayout() starts it only for "stop capture while muted".)
+            // Doing playout here rather than at connection creation
+            // avoids running the output device with no decoded audio
             // during the handshake (heard as a buzz).
             mWebRTCImpl->startPlayout();
             mPendingJobs++;

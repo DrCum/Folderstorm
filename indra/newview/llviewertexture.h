@@ -119,6 +119,7 @@ public:
     static void updateClass();
     static bool isSystemMemoryLow();
     static bool isSystemMemoryCritical();
+    static bool isSystemMemoryRecovered(); // <FS:Beq/> Improve windows memory recovery detection
 
     LLViewerTexture(bool usemipmaps = true);
     LLViewerTexture(const LLUUID& id, bool usemipmaps) ;
@@ -411,6 +412,7 @@ public:
     bool        isFullyLoaded() const;
 
     bool        hasFetcher() const { return mHasFetcher;}
+    bool        needsCreateTexture() const { return mNeedsCreateTexture.CurrentValue(); }
     bool        isFetching() const { return mIsFetching;}
     void        setCanUseHTTP(bool can_use_http) {mCanUseHTTP = can_use_http;}
 

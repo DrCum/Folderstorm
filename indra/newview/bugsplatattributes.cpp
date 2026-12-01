@@ -1,5 +1,7 @@
 #include "linden_common.h"
 #include "bugsplatattributes.h"
+#include "llstring.h"
+#include "fsyspath.h"
 #include <filesystem>
 
 std::string BugSplatAttributes::mCrashContextFileName;
@@ -62,6 +64,7 @@ std::string BugSplatAttributes::to_xml_token(const std::string& input)
 
 
 
+// <FS:Beq/> [FIRE-36494] Escape XML values, including hardware strings and pagefile JSON.
 bool BugSplatAttributes::writeToFile(const std::string& file_path)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_LOGGING;
@@ -87,7 +90,7 @@ bool BugSplatAttributes::writeToFile(const std::string& file_path)
             {
                 const std::string& key = kv.first;
                 const std::string& val = kv.second;
-                ofs << "    <" << key << ">" << val << "</" << key << ">\n";
+                ofs << "    <" << key << ">" << LLStringFn::xml_encode(val) << "</" << key << ">\n";
             }
         }
 
@@ -107,7 +110,7 @@ bool BugSplatAttributes::writeToFile(const std::string& file_path)
             {
                 const std::string& key = kv.first;
                 const std::string& val = kv.second;
-                ofs << "    <" << category << "-" << key << ">" << val << "</" << category << "-" << key << ">\n";
+                ofs << "    <" << category << "-" << key << ">" << LLStringFn::xml_encode(val) << "</" << category << "-" << key << ">\n";
             }
         }
 
@@ -119,11 +122,11 @@ bool BugSplatAttributes::writeToFile(const std::string& file_path)
 
     // Rename the temp file to the final file. If rename fails, leave the old file intact.
     std::error_code ec;
-    std::filesystem::rename(tmp_file, file_path, ec);
+    std::filesystem::rename(fsyspath(tmp_file), fsyspath(file_path), ec);
     if (ec)
     {
         // Rename failed, remove the temp file and return false
-        std::filesystem::remove(tmp_file, ec);
+        std::filesystem::remove(fsyspath(tmp_file), ec);
         return false;
     }
 

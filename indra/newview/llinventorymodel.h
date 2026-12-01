@@ -266,6 +266,9 @@ public:
 
     // Call on logout to save a terse representation.
     void cache(const LLUUID& parent_folder_id, const LLUUID& agent_id);
+
+    // Wait for any pending async cache operations to complete
+    static void waitForPendingCacheWrites();
 private:
     std::map<LLUUID, std::shared_ptr<LLCacheLoadResult>> mCacheLoadResults;
     uuid_set_t mCacheLoadRequested;

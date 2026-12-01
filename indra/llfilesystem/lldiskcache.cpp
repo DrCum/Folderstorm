@@ -34,8 +34,9 @@
 #include "llapp.h"
 #include "llassettype.h"
 #include "lldir.h"
-#include <boost/filesystem.hpp>
+#include "llstring.h"
 #include <chrono>
+#include <filesystem>
 
 #include "lldiskcache.h"
 
@@ -48,27 +49,6 @@
   * this will help to offset any damage if that happens.
   */
 static const std::string CACHE_FILENAME_PREFIX("sl_cache");
-
-namespace {
-// Keep UTF-8 at viewer boundaries and native paths at Boost filesystem calls.
-boost::filesystem::path cacheNativePath(const std::string& value)
-{
-#if LL_WINDOWS
-    return boost::filesystem::path(ll_convert<std::wstring>(value));
-#else
-    return boost::filesystem::path(value);
-#endif
-}
-std::string cacheUTF8Path(const boost::filesystem::path& value)
-{
-#if LL_WINDOWS
-    return ll_convert<std::string>(value.wstring());
-#else
-    return value.string();
-#endif
-}
-}
-
 
 std::string LLDiskCache::sCacheDir;
 
@@ -84,8 +64,10 @@ LLDiskCache::LLDiskCache(const std::string& cache_dir,
 // </FS:Beq>
                          ) :
     mMaxSizeBytes(max_size_bytes),
+// <FS:Beq> Add High/Low water mark support
     mHighPercent(llclamp(highwater_mark_percent, 0.f, 100.f)),
     mLowPercent(llclamp(lowwater_mark_percent, 0.f, mHighPercent)),
+// </FS:Beq>
     mEnableCacheDebugInfo(enable_cache_debug_info)
 {
     sCacheDir = cache_dir;
@@ -108,10 +90,10 @@ LLDiskCache::LLDiskCache(const std::string& cache_dir,
 // WARNING: purge() is called by LLPurgeDiskCacheThread. As such it must
 // NOT touch any LLDiskCache data without introducing and locking a mutex!
 
-// Interaction through the filesystem itself should be safe. Let’s say thread
+// Interaction through the filesystem itself should be safe. Let's say thread
 // A is accessing the cache file for reading/writing and thread B is trimming
-// the cache. Let’s also assume using llifstream to open a file and
-// boost::filesystem::remove are not atomic (which will be pretty much the
+// the cache. Let's also assume using llifstream to open a file and
+// std::filesystem::remove are not atomic (which will be pretty much the
 // case).
 
 // Now, A is trying to open the file using llifstream ctor. It does some
@@ -127,7 +109,7 @@ LLDiskCache::LLDiskCache(const std::string& cache_dir,
 // garbage.)
 
 // Other situation: B is trimming the cache and A wants to read a file that is
-// about to get deleted. boost::filesystem::remove does whatever it is doing
+// about to get deleted. std::filesystem::remove does whatever it is doing
 // before actually deleting the file. If A opens the file before the file is
 // actually gone, the OS call from B to delete the file will fail since the OS
 // will prevent this. B continues with the next file. If the file is already
@@ -142,44 +124,39 @@ void LLDiskCache::purge()
         LL_INFOS() << "Total dir size before purge is " << dirFileSize(sCacheDir) << LL_ENDL;
     }
 
-    boost::system::error_code ec;
+    std::error_code ec;
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    typedef std::pair<std::time_t, std::pair<uintmax_t, std::string>> file_info_t;
+    typedef std::pair<std::filesystem::file_time_type, std::pair<uintmax_t, std::string>> file_info_t;
     std::vector<file_info_t> file_info;
 
-#if LL_WINDOWS
-    std::wstring cache_path(ll_convert<std::wstring>(sCacheDir));
-#else
-    std::string cache_path(sCacheDir);
-#endif
     uintmax_t file_size_total = 0; // <FS:Beq/> try to make simple cache less naive.
-    
-    if (boost::filesystem::is_directory(cache_path, ec) && !ec.failed())
+    std::filesystem::path cache_path = fsyspath(sCacheDir);
+    if (std::filesystem::is_directory(cache_path, ec) && !ec)
     {
         // <FS:Ansariel> Optimize asset simple disk cache
-        //boost::filesystem::directory_iterator iter(cache_path, ec);
-        //while (iter != boost::filesystem::directory_iterator() && !ec.failed())
-        boost::filesystem::recursive_directory_iterator iter(cache_path, ec);
-        while (iter != boost::filesystem::recursive_directory_iterator() && !ec.failed())
+        //std::filesystem::directory_iterator iter(cache_path, ec);
+        //while (iter != std::filesystem::directory_iterator() && !ec)
+        std::filesystem::recursive_directory_iterator iter(cache_path, ec);
+        while (iter != std::filesystem::recursive_directory_iterator() && !ec)
         // </FS:Ansariel>
         {
             if(!LLApp::isRunning())
             {
                 return;
             }
-            if (boost::filesystem::is_regular_file(*iter, ec) && !ec.failed())
+            if (std::filesystem::is_regular_file(*iter, ec) && !ec)
             {
-                if (cacheUTF8Path((*iter).path().filename()).find(CACHE_FILENAME_PREFIX) != std::string::npos)
+                if (fsyspath((*iter).path()).string().find(CACHE_FILENAME_PREFIX) != std::string::npos)
                 {
-                    uintmax_t file_size = boost::filesystem::file_size(*iter, ec);
-                    if (ec.failed())
+                    uintmax_t file_size = std::filesystem::file_size(*iter, ec);
+                    if (ec)
                     {
                         continue;
                     }
-                    const std::string file_path = cacheUTF8Path((*iter).path());
-                    const std::time_t file_time = boost::filesystem::last_write_time(*iter, ec);
-                    if (ec.failed())
+                    const std::string file_path = fsyspath((*iter).path()).string();
+                    const std::filesystem::file_time_type file_time = std::filesystem::last_write_time(*iter, ec);
+                    if (ec)
                     {
                         continue;
                     }
@@ -208,11 +185,14 @@ void LLDiskCache::purge()
     });
 
 
-    // <FS:Beq> add high water/low water thresholds to reduce the churn in the cache.
+    // <FS:Beq> Add high/low water thresholds to reduce cache churn.
+    // LL_INFOS() << "Purging cache to a maximum of " << mMaxSizeBytes << " bytes" << LL_ENDL;
     auto target_size = (uintmax_t)(mMaxSizeBytes * (mLowPercent/100));
     LL_INFOS() << "Purging cache to a maximum of " << target_size << " bytes" << LL_ENDL;
     // </FS:Beq>
 
+    // <FS:Beq> Extra accounting to track retained static assets and filesystem outcomes.
+    // std::vector<bool> file_removed;
     enum class purge_action { delete_file, keep_file, skip_file, failed_file, missing_file };
     std::map<std::string, purge_action> file_removed;
     auto keep = file_info.size();
@@ -220,7 +200,37 @@ void LLDiskCache::purge()
     uintmax_t deleted_size_total = 0;
     uintmax_t missing_size_total = 0;
     uintmax_t remaining_size = file_size_total;
+    // </FS:Beq>
 
+    // <FS:Beq> Track actual removals while retaining protected and failed entries.
+    // Upstream purge loop:
+    // if (mEnableCacheDebugInfo)
+    // {
+    //     file_removed.reserve(file_info.size());
+    // }
+    // uintmax_t file_size_total = 0;
+    // for (file_info_t& entry : file_info)
+    // {
+    //     if (!LLApp::isRunning())
+    //     {
+    //         return;
+    //     }
+    //     file_size_total += entry.second.first;
+    //
+    //     bool should_remove = file_size_total > mMaxSizeBytes;
+    //     if (mEnableCacheDebugInfo)
+    //     {
+    //         file_removed.push_back(should_remove);
+    //     }
+    //     if (should_remove)
+    //     {
+    //         std::filesystem::remove(fsyspath(entry.second.second), ec);
+    //         if (ec)
+    //         {
+    //             LL_WARNS() << "Failed to delete cache file " << entry.second.second << ": " << ec.message() << LL_ENDL;
+    //         }
+    //     }
+    // }
 
     for (const file_info_t& entry : file_info)
     {
@@ -234,7 +244,7 @@ void LLDiskCache::purge()
         }
 
         const auto& filename = entry.second.second;
-        const auto native_path = cacheNativePath(filename);
+        const fsyspath native_path(filename);
         auto uuid_as_string = gDirUtilp->getBaseFileName(filename, true);
         uuid_as_string = uuid_as_string.substr(CACHE_FILENAME_PREFIX.size() + 1, 36);
         purge_action action;
@@ -242,9 +252,9 @@ void LLDiskCache::purge()
         {
             action = purge_action::skip_file;
             ++skip;
-            boost::system::error_code timestamp_error;
-            boost::filesystem::last_write_time(native_path,
-                std::time(nullptr), timestamp_error);
+            std::error_code timestamp_error;
+            std::filesystem::last_write_time(native_path,
+                std::filesystem::file_time_type::clock::now(), timestamp_error);
             if (timestamp_error)
             {
                 LL_WARNS() << "Failed to refresh protected cache file " << filename
@@ -253,8 +263,8 @@ void LLDiskCache::purge()
         }
         else
         {
-            boost::system::error_code remove_error;
-            const bool removed = boost::filesystem::remove(native_path, remove_error);
+            std::error_code remove_error;
+            const bool removed = std::filesystem::remove(native_path, remove_error);
             if (remove_error)
             {
                 action = purge_action::failed_file;
@@ -264,6 +274,8 @@ void LLDiskCache::purge()
             }
             else
             {
+                // A concurrent purge/removal may already have removed this
+                // entry. Account for its absence without claiming we deleted it.
                 remaining_size -= std::min(remaining_size, entry.second.first);
                 if (removed)
                 {
@@ -285,7 +297,38 @@ void LLDiskCache::purge()
             file_removed.emplace(filename, action);
         }
     }
+    // </FS:Beq>
 
+    // <FS:Beq> Extend purge timing and reporting without changing outcome counters.
+    // Upstream debug logging and summary:
+    // if (mEnableCacheDebugInfo)
+    // {
+    //     auto end_time = std::chrono::high_resolution_clock::now();
+    //     auto execute_time = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
+    //
+    //     for (size_t i = 0; i < file_info.size(); ++i)
+    //     {
+    //         if (!LLApp::isRunning())
+    //         {
+    //             return;
+    //         }
+    //         const file_info_t& entry = file_info[i];
+    //         const bool removed = file_removed[i];
+    //         const std::string action = removed ? "DELETE:" : "KEEP:";
+    //
+    //         std::ostringstream line;
+    //
+    //         line << action << "  ";
+    //         line << S64(entry.first.time_since_epoch().count()) << "  ";
+    //         line << entry.second.first << "  ";
+    //         line << entry.second.second;
+    //         line << " (" << file_size_total << "/" << mMaxSizeBytes << ")";
+    //         LL_INFOS() << line.str() << LL_ENDL;
+    //     }
+    //
+    //     LL_INFOS() << "Total dir size after purge is " << dirFileSize(sCacheDir) << LL_ENDL;
+    //     LL_INFOS() << "Cache purge took " << execute_time << " ms to execute for " << file_info.size() << " files" << LL_ENDL;
+    // }
 
     auto end_time = std::chrono::high_resolution_clock::now();
     auto execute_time = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time).count();
@@ -314,7 +357,7 @@ void LLDiskCache::purge()
                 detail_remaining -= std::min(detail_remaining, entry.second.first);
             }
             std::ostringstream line;
-            line << label << "  " << S64(entry.first)
+            line << label << "  " << S64(entry.first.time_since_epoch().count())
                  << "  " << entry.second.first << "  " << entry.second.second
                  << " (" << detail_remaining << "/" << mMaxSizeBytes << ")";
             LL_INFOS() << line.str() << LL_ENDL;
@@ -335,15 +378,16 @@ void LLDiskCache::purge()
         LL_DEBUGS("LLDiskCache") << "Purge target not reached; protected or unavailable files remain." << LL_ENDL;
     }
     LL_INFOS("LLDiskCache") << "Total of " << deleted_size_total << " bytes removed." << LL_ENDL;
-
+    // </FS:Beq>
 }
 
 const std::string LLDiskCache::metaDataToFilepath(const LLUUID& id, LLAssetType::EType at)
 {
+    char uuid_str[UUID_STR_LENGTH]{};
+    id.to_chars(uuid_str);
     // <FS:Ansariel> Store assets in subfolders
-    //return llformat("%s%s%s_%s_0.asset", sCacheDir.c_str(), gDirUtilp->getDirDelimiter().c_str(), CACHE_FILENAME_PREFIX.c_str(), id.asString().c_str());
-    char id_string[36]{};
-    return llformat("%s%s%c%s%s_%s_0.asset", sCacheDir.c_str(), gDirUtilp->getDirDelimiter().c_str(), id.toStringFast(id_string)[0], gDirUtilp->getDirDelimiter().c_str(), CACHE_FILENAME_PREFIX.c_str(), id.asString().c_str());
+    //return llformat("%s%s%s_%s_0.asset", sCacheDir.c_str(), gDirUtilp->getDirDelimiter().c_str(), CACHE_FILENAME_PREFIX.c_str(), uuid_str);
+    return llformat("%s%s%c%s%s_%s_0.asset", sCacheDir.c_str(), gDirUtilp->getDirDelimiter().c_str(), uuid_str[0], gDirUtilp->getDirDelimiter().c_str(), CACHE_FILENAME_PREFIX.c_str(), uuid_str);
     // <FS:Ansariel>
 }
 
@@ -430,27 +474,23 @@ void LLDiskCache::clearCache()
      * the component files but it's called infrequently so it's
      * likely just fine
      */
-    boost::system::error_code ec;
-#if LL_WINDOWS
-    std::wstring cache_path(ll_convert<std::wstring>(sCacheDir));
-#else
-    std::string cache_path(sCacheDir);
-#endif
-    if (boost::filesystem::is_directory(cache_path, ec) && !ec.failed())
+    std::error_code ec;
+    std::filesystem::path cache_path = fsyspath(sCacheDir);
+    if (std::filesystem::is_directory(cache_path, ec) && !ec)
     {
         // <FS:Ansariel> Optimize asset simple disk cache
-        //boost::filesystem::directory_iterator iter(cache_path, ec);
-        //while (iter != boost::filesystem::directory_iterator() && !ec.failed())
-        boost::filesystem::recursive_directory_iterator iter(cache_path, ec);
-        while (iter != boost::filesystem::recursive_directory_iterator() && !ec.failed())
+        //std::filesystem::directory_iterator iter(cache_path, ec);
+        //while (iter != std::filesystem::directory_iterator() && !ec)
+        std::filesystem::recursive_directory_iterator iter(cache_path, ec);
+        while (iter != std::filesystem::recursive_directory_iterator() && !ec)
         // </FS:Ansariel>
         {
-            if (boost::filesystem::is_regular_file(*iter, ec) && !ec.failed())
+            if (std::filesystem::is_regular_file(*iter, ec) && !ec)
             {
-                if (cacheUTF8Path((*iter).path().filename()).find(CACHE_FILENAME_PREFIX) != std::string::npos)
+                if (fsyspath((*iter).path()).string().find(CACHE_FILENAME_PREFIX) != std::string::npos)
                 {
-                    boost::filesystem::remove(*iter, ec);
-                    if (ec.failed())
+                    std::filesystem::remove(*iter, ec);
+                    if (ec)
                     {
                         LL_WARNS() << "Failed to delete cache file " << *iter << ": " << ec.message() << LL_ENDL;
                     }
@@ -471,24 +511,21 @@ void LLDiskCache::removeOldVFSFiles()
     static const char CACHE_FORMAT[] = "inv.llsd";
     static const char DB_FORMAT[] = "db2.x";
 
-    boost::system::error_code ec;
-#if LL_WINDOWS
-    std::wstring cache_path(ll_convert<std::wstring>(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, "")));
-#else
-    std::string cache_path(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, ""));
-#endif
-    if (boost::filesystem::is_directory(cache_path, ec) && !ec.failed())
+    std::error_code ec;
+    std::filesystem::path cache_path = fsyspath(gDirUtilp->getExpandedFilename(LL_PATH_CACHE, ""));
+    if (std::filesystem::is_directory(cache_path, ec) && !ec)
     {
-        boost::filesystem::directory_iterator iter(cache_path, ec);
-        while (iter != boost::filesystem::directory_iterator() && !ec.failed())
+        std::filesystem::directory_iterator iter(cache_path, ec);
+        while (iter != std::filesystem::directory_iterator() && !ec)
         {
-            if (boost::filesystem::is_regular_file(*iter, ec) && !ec.failed())
+            if (std::filesystem::is_regular_file(*iter, ec) && !ec)
             {
-                if ((cacheUTF8Path((*iter).path().filename()).find(CACHE_FORMAT) != std::string::npos) ||
-                    (cacheUTF8Path((*iter).path().filename()).find(DB_FORMAT) != std::string::npos))
+                const std::string file_path = fsyspath((*iter).path()).string();
+                if ((file_path.find(CACHE_FORMAT) != std::string::npos) ||
+                    (file_path.find(DB_FORMAT) != std::string::npos))
                 {
-                    boost::filesystem::remove(*iter, ec);
-                    if (ec.failed())
+                    std::filesystem::remove(*iter, ec);
+                    if (ec)
                     {
                         LL_WARNS() << "Failed to delete cache file " << *iter << ": " << ec.message() << LL_ENDL;
                     }
@@ -536,27 +573,23 @@ uintmax_t LLDiskCache::dirFileSize(const std::string& dir, bool force)
      * so if performance is ever an issue, optimizing this or removing it altogether,
      * is an easy win.
      */
-    boost::system::error_code ec;
-#if LL_WINDOWS
-    std::wstring dir_path(ll_convert<std::wstring>(dir));
-#else
-    std::string dir_path(dir);
-#endif
-    if (boost::filesystem::is_directory(dir_path, ec) && !ec.failed())
+    std::error_code ec;
+    std::filesystem::path dir_path = fsyspath(dir);
+    if (std::filesystem::is_directory(dir_path, ec) && !ec)
     {
         // <FS:Ansariel> Optimize asset simple disk cache
-        //boost::filesystem::directory_iterator iter(dir_path, ec);
-        //while (iter != boost::filesystem::directory_iterator() && !ec.failed())
-        boost::filesystem::recursive_directory_iterator iter(dir_path, ec);
-        while (iter != boost::filesystem::recursive_directory_iterator() && !ec.failed())
+        //std::filesystem::directory_iterator iter(dir_path, ec);
+        //while (iter != std::filesystem::directory_iterator() && !ec)
+        std::filesystem::recursive_directory_iterator iter(dir_path, ec);
+        while (iter != std::filesystem::recursive_directory_iterator() && !ec)
             // </FS:Ansariel>
         {
-            if (boost::filesystem::is_regular_file(*iter, ec) && !ec.failed())
+            if (std::filesystem::is_regular_file(*iter, ec) && !ec)
             {
-                if (cacheUTF8Path((*iter).path().filename()).find(CACHE_FILENAME_PREFIX) != std::string::npos)
+                if (fsyspath((*iter).path()).string().find(CACHE_FILENAME_PREFIX) != std::string::npos)
                 {
-                    uintmax_t file_size = boost::filesystem::file_size(*iter, ec);
-                    if (!ec.failed())
+                    uintmax_t file_size = std::filesystem::file_size(*iter, ec);
+                    if (!ec)
                     {
                         total_file_size += file_size;
                     }

@@ -14,19 +14,15 @@ This is needed for compiling any viewer based on the Linden Lab open source code
 
 All installations are done with default settings (unless told explicitly) - if you change that, you're on your own!
 
-### Windows
+### Microsoft Visual Studio 2026
 
-- Install Windows 10/11 64bit using your own product key
-
-### Microsoft Visual Studio 2022
-
-- Install Visual Studio 2022
+- Install Visual Studio 2026
   - Run the installer as Administrator (right click, "Run as administrator")
   - Check "Desktop development with C++" on the "Workloads" tab.
   - All other workload options can be unchecked
 
 > [!TIP]
-> If you don't own a copy of a commercial edition of Visual Studio 2022 (e.g. Professional), you might consider installing the [Community version](https://visualstudio.microsoft.com/free-developer-offers)
+> If you don't own a copy of a commercial edition of Visual Studio 2026 (e.g. Professional), you might consider installing the [Community version](https://visualstudio.microsoft.com/free-developer-offers)
 
 ### Command Prompt vs Powershell
 - Make sure that you use the Windows Command Prompt / Terminal (cmd.exe) and not Powershell or it won't detect the Visual Studio build tools properly.
@@ -96,7 +92,7 @@ The settings migrator and the MCP sidecar (`fs-mcp.exe`) are built with the view
   - Make sure that the following directory was added to your path: `C:\Python3`
 
 > [!TIP]
-> On Windows 10/11, you also might want to disable the app alias for Python. Open the Windows settings app, search for "Manage app execution aliases" and disable the alias for "python3.exe"
+> You also might want to disable the app alias for Python. Open the Windows settings app, search for "Manage app execution aliases" and disable the alias for "python3.exe"
 
 ### Intermediate check
 
