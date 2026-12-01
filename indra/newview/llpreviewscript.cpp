@@ -3338,7 +3338,7 @@ void LLLiveLSLEditor::onRunningCheckboxClicked()
 // [/RLVa:KB]
 
         LLMessageSystem* msg = gMessageSystem;
-        fs_object_tools_native_execution_changed(self->mObjectUUID, self->mItemUUID);
+        fs_object_tools_native_execution_changed(mObjectUUID, mItemUUID);
         msg->newMessageFast(_PREHASH_SetScriptRunning);
         msg->nextBlockFast(_PREHASH_AgentData);
         msg->addUUIDFast(_PREHASH_AgentID, gAgent.getID());
@@ -3369,7 +3369,7 @@ void LLLiveLSLEditor::onReset()
 // [/RLVa:KB]
 
         LLMessageSystem* msg = gMessageSystem;
-        fs_object_tools_native_execution_changed(self->mObjectUUID, self->mItemUUID);
+        fs_object_tools_native_execution_changed(mObjectUUID, mItemUUID);
         msg->newMessageFast(_PREHASH_ScriptReset);
         msg->nextBlockFast(_PREHASH_AgentData);
         msg->addUUIDFast(_PREHASH_AgentID, gAgent.getID());

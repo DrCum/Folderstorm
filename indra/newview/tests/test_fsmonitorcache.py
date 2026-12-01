@@ -112,6 +112,7 @@ struct WindowThread {void pingWindowTimeout(const char*){}};
 struct Callbacks {
     int displays=0,dpis=0;
     bool handleDisplayChanged(){++displays;return false;}
+    void handleFocus(void*){}
     void handleDPIChanged(void*,F32 scale,S32 width,S32 height){++dpis;assert(scale==1.5f&&width==1200&&height==800);}
 };
 struct LLWindowWin32:LLWindow {

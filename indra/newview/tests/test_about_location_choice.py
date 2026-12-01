@@ -19,6 +19,7 @@ using S32=int;
 struct Value {
     std::string scalar;std::vector<Value> array;
     bool isArray()const{return !array.empty();}bool isUndefined()const{return false;}
+    bool isBoolean()const{return false;}bool asBoolean()const{return false;}
     std::string asString()const{return scalar;}size_t size()const{return array.size();}
     const Value& operator[](int n)const{return array.at(n);}
     Value& operator=(int n){scalar=std::to_string(n);return *this;}
@@ -32,6 +33,7 @@ struct LLSD {
 };
 struct LLStringUtil {using format_map_t=std::map<std::string,std::string>;};
 struct LLTrans {
+    static std::string getString(const char* s){return s;}
     static std::string getString(const char* s,bool){return s;}
     static std::string getString(const char* s,const LLSD&,bool){return s;}
     static std::string getString(const char* s,const LLStringUtil::format_map_t& args,bool){
