@@ -354,7 +354,7 @@ public:
         {
             // Inventory LLScriptAssetUpload selects native mono, accepts raw
             // source, and never reads editor/preprocessor or global settings.
-            upload=std::make_shared<LLScriptAssetUpload>(item->getUUID(),buffer,finished,failed);
+            upload=std::make_shared<LLScriptAssetUpload>(item->getUUID(),std::string("mono"),buffer,finished,failed);
             write->receipt["compiler"]="mono";write->receipt["compiled"]=false;write->receipt["compiled_known"]=false;
         }
         write->upload=upload;

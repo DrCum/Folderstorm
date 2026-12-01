@@ -437,7 +437,7 @@ class NativeObjectToolsTests(unittest.TestCase):
         self.assertTrue('fs_object_tools_request_running(object, mItemUUID)' in editor)
         self.assertTrue('_PREHASH_GetScriptRunning' not in editor, 'native queries must share the no-nonce tracker')
         for action in ('onRunningCheckboxClicked', 'onReset'):
-            body = function(editor, 'void LLLiveLSLEditor::' + action + ('( LLUICtrl*, void* userdata )' if action == 'onRunningCheckboxClicked' else '(void *userdata)'))
+            body = function(editor, 'void LLLiveLSLEditor::' + action + '()')
             self.assertIn('fs_object_tools_native_execution_changed', body)
         upload = (ROOT / 'llviewerassetupload.cpp').read_text()
         self.assertIn('fs_object_tools_native_execution_changed', function(upload, 'struct PendingInventoryUpload'))

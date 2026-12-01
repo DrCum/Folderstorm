@@ -919,7 +919,7 @@ void submitContentsPut(const std::shared_ptr<Mutation>& value)
     value->insertionGeneration=prim->getInventoryServerGeneration();
     value->observe(prim);value->refresh=true;value->submitted=true;value->receipt["state"]="submitted_unknown";
     LLPointer<LLViewerInventoryItem> copy=new LLViewerInventoryItem(item);
-    if(item->getActualType()==LLAssetType::AT_LSL_TEXT)prim->saveScript(copy,value->request["running"].asBoolean(),true);
+    if(item->getActualType()==LLAssetType::AT_LSL_TEXT)prim->saveScript(copy,value->request["running"].asBoolean(),true,LLUUID::null);
     else prim->updateInventory(copy,TASK_INVENTORY_ITEM_KEY,true);
     value->receipt["source_retained"]=true;
 }
@@ -1128,7 +1128,7 @@ void enqueueTaskScript(const std::shared_ptr<Mutation>& value)
         bool running=false;std::string error;if(!requestedRunning(value->request,running,error)){settle(value,"cancelled_before_submission",error);return;}
         auto finished=[value](LLUUID,LLUUID,LLUUID,LLSD result){finishTaskUpload(value,result,true,"");};
         auto failed=[value](LLUUID,LLUUID,LLSD result,std::string reason){finishTaskUpload(value,result,false,reason);return true;};
-        auto upload=std::make_shared<LLScriptAssetUpload>(value->request["object_id"].asUUID(),value->request["item_id"].asUUID(),LLScriptAssetUpload::MONO,
+        auto upload=std::make_shared<LLScriptAssetUpload>(value->request["object_id"].asUUID(),value->request["item_id"].asUUID(),std::string("mono"),
             running,experience,value->request["text"].asString(),finished,failed);
         if(!invalidateRunning(value->request["object_id"].asUUID(),value->request["item_id"].asUUID(),stoppedCompile(value->request))){settle(value,"cancelled_before_submission","execution_version_capacity");return;}
         value->execution=executionFor(value->request["object_id"].asUUID(),value->request["item_id"].asUUID());

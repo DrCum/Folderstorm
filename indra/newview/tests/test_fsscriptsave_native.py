@@ -26,11 +26,11 @@ struct LLResourceUploadInfo {
  bool showUploadDialog()const{return false;}
 };
 struct LLScriptAssetUpload:LLResourceUploadInfo {
- enum TargetType_t{MONO,LSL2};
  using Finished=std::function<void(LLUUID,LLUUID,LLUUID,LLSD)>;using Failed=std::function<bool(LLUUID,LLUUID,LLSD,std::string)>;
- LLScriptAssetUpload(LLUUID task,LLUUID id,TargetType_t,bool run,LLUUID exp,std::string,Finished,Failed){taskID=task;itemID=id;running=run;experience=exp;}
+ LLScriptAssetUpload(LLUUID task,LLUUID id,std::string target,bool run,LLUUID exp,std::string,Finished,Failed){taskID=task;itemID=id;compileTarget=std::move(target);running=run;experience=exp;}
+ std::string compileTarget;
  LLUUID getTaskId()const{return taskID;}LLUUID getItemId()const{return itemID;}LLUUID getExerienceId()const{return experience;}
- bool getIsRunning()const{return running;}TargetType_t getTargetType()const{return MONO;}
+ bool getIsRunning()const{return running;}const std::string& getCompileTarget()const{return compileTarget;}
  LLSD generatePostBody();
 };
 '''

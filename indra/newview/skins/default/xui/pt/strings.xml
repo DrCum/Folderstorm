@@ -1662,7 +1662,25 @@ https://www.firestormviewer.org/support para obter ajuda com este problema.
 		Pressione ESC para sair do Mouselook
 	</string>
 	<string name="InventoryNoMatchingItems">
-		Não encontrou o que procura? Tente [secondlife:///app/search/all/[SEARCH_TERM] Buscar].
+		Nenhum item correspondente.
+	</string>
+	<string name="CompressingInventoryCache">
+		Compactando o cache do inventário...
+	</string>
+	<string name="ShutdownCleanup">
+		Liberando recursos...
+	</string>
+	<string name="ReorderClothingTooltip">
+		Arraste para reordenar as camadas ou use as setas
+	</string>
+	<string name="Validator_ShouldBeNewLineOrASCIINoPipe">
+		O caractere [CH] na posição [NR] deve ser ASCII imprimível (exceto barra vertical) ou quebra de linha
+	</string>
+	<string name="ExternalEditorFailedToStart">
+		Falha ao iniciar o servidor WebSocket. Verifique se a configuração ExternalWebsocketSyncEnable está ativada.
+	</string>
+	<string name="VSCodeLaunchFailed">
+		Falha ao iniciar o VS Code. Verifique se o comando &apos;code&apos; está disponível no PATH.
 	</string>
 	<string name="InventoryNoMatchingRecentItems">
 		Não encontrou o que procura? [secondlife:///app/inventory/filters Mostrar filtros].
@@ -3016,7 +3034,7 @@ Formatos válidos: .wav, .tga, .bmp, .jpg, .jpeg ou .anim
 		Reproduzir/Pausar mídia
 	</string>
 	<string name="StreamtitleNowPlaying">
-		Reproduzindo:
+		Reproduzindo: [TITLE]
 	</string>
 	<string name="NvidiaDriverPage">
 		http://www.nvidia.com/Download/index.aspx?lang=pt
@@ -5620,9 +5638,6 @@ Coloque o caminho do editor entre aspas
 	<string name="Command_Grid_Status_Tooltip">
 		Ver o status atual da grade
 	</string>
-	<string name="Command_HowTo_Tooltip">
-		Como executo tarefas comuns?
-	</string>
 	<string name="Command_Inventory_Tooltip">
 		Mostrar propriedade e uso (Ctrl+I)
 	</string>
@@ -6737,5 +6752,8 @@ Sua posição atual: [AVATAR_POS]
 	</string>
 	<string name="FSAvatarAlignToggleFull">
 		Completo
+	</string>
+	<string name="FSMacOSNewViewerInstance">
+		Nova instância do viewer
 	</string>
 </strings>

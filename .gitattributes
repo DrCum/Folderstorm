@@ -25,6 +25,10 @@
 *.exe binary
 *.zip binary
 
+# Test Resources
+*.binary binary
+*.output binary
+
 # Files with Windows line endings
 VivoxAUP.txt text eol=crlf
 scripts/bootstrap-autobuild.cmd text eol=crlf
