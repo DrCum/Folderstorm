@@ -2773,7 +2773,7 @@ bool LLPreviewLSL::assistantSourceBusy() const
 {
     return fs_content::nativeSourceBusy({!mScriptEd, mPendingUploads > 0,
         mScriptEd && mScriptEd->mEditor && !mScriptEd->mEditor->isPristine(),
-        mScriptEd && mScriptEd->mLiveFile, mScriptEd && mScriptEd->mEnableSave,
+        mLiveFile != nullptr, mScriptEd && mScriptEd->mEnableSave,
         mScriptEd && mScriptEd->mSaveDialogShown,
         mScriptEd && mScriptEd->mLSLProc && mScriptEd->mLSLProc->mWaving,
         mScriptEd && mScriptEd->mLSLProc && !mScriptEd->mLSLProc->caching_files.empty()});
@@ -3120,7 +3120,7 @@ bool LLLiveLSLEditor::assistantSourceBusy() const
 {
     return getVisible() || mIsSaving || fs_content::nativeSourceBusy({!mScriptEd, mPendingUploads > 0,
         mScriptEd && mScriptEd->mEditor && !mScriptEd->mEditor->isPristine(),
-        mScriptEd && mScriptEd->mLiveFile, mScriptEd && mScriptEd->mEnableSave,
+        mLiveFile != nullptr, mScriptEd && mScriptEd->mEnableSave,
         mScriptEd && mScriptEd->mSaveDialogShown,
         mScriptEd && mScriptEd->mLSLProc && mScriptEd->mLSLProc->mWaving,
         mScriptEd && mScriptEd->mLSLProc && !mScriptEd->mLSLProc->caching_files.empty()});

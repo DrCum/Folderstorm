@@ -64,12 +64,22 @@ ones worth a second look:
 ### Compile breaks found after the merge
 
 These merged without textual conflicts but no longer compiled against the
-26.5 APIs. They are fixed in their own commit:
+26.5 APIs. They are fixed in their own follow-up commits:
 
 - `LLLiveLSLEditor::onRunningCheckboxClicked/onReset` are now members, so
   Folderstorm's execution hook can't use the old static `self`.
-- `LLScriptAssetUpload` takes a compile-target string (for Luau). The
-  assistant's script save now passes `"mono"` instead of `TargetType_t::MONO`.
+- `LLScriptAssetUpload` takes a compile-target string (for Luau), in both
+  the task and the inventory constructor. The assistant's script save
+  (`fsobjecttools`) and content save (`fscontentlistener`) now pass `"mono"`.
+- `LLViewerObject::saveScript` gained a `template_id` argument.
+  `fsobjecttools` passes `LLUUID::null`, like upstream's own callers.
+- `mLiveFile` moved from `LLScriptEdCore` to `LLScriptEdContainer`. The
+  assistant source-busy checks in `llpreviewscript.cpp` now read it there.
+- On Linux, upstream's `llglheaders.h` now pulls `GL/glx.h` into the
+  precompiled header. Its X11 macros broke the curated-preferences model:
+  `None` clobbered `Effect::None`, and POSIX `read` made the adapter's local
+  `read` helper ambiguous. `fspreferencesmodel.h` now undefines `None`, and
+  the helper is renamed `readPreference`.
 - Source-contract test fixtures were updated for the new signatures.
 
 ## Validation
@@ -89,8 +99,9 @@ Done in a Linux container (GCC 13):
 - XML: every XML file the merge changed parses. No duplicate keys were
   added in `app_settings` (the one duplicate in `client_list_v2.xml` is
   upstream's own).
-- Full Linux viewer compile: see the
-  [build section below](#linux-compile-check).
+- Full Linux viewer compile: every translation unit except
+  `llmodelpreview.cpp` compiles; see the
+  [compile section below](#linux-compile-check).
 
 Not done: Windows/MSVC and macOS builds, packaging, the installer, and any
 in-world check. Windows-only paths changed in this merge (`llwindowwin32`,
@@ -113,4 +124,31 @@ in-world check. Windows-only paths changed in this merge (`llwindowwin32`,
 
 ## Linux compile check
 
-_Filled in after the compile finishes._
+The full viewer target (`firestorm-bin`) was configured and compiled with
+Makefiles (Release, OpenSim, no FMOD/KDU/Havok, `LL_TESTS=ON`) in a Linux
+container, against the merged tree plus the follow-up fixes.
+
+- Every library (`llcommon` through `llui`, `llwindow` with the SDL3 port,
+  `llrender` and the rest) compiled.
+- Every `newview` translation unit compiles, except as noted below. The
+  failures the merge caused are the API breaks listed above, and all of
+  them are fixed.
+- Seven unchanged Folderstorm files (`fsassistantsocial`, `fschatupload`,
+  `fsfloatergifboard`, `fsobjecttools`, `fsposelistener`, `fsreleaseviewer`,
+  `fssharedposemanager`, plus `fscrashviewer` for one fortify warning) fail
+  only GCC's `-Werror` (`misleading-indentation`, one `uninitialized` in an
+  inlined `memcpy`). They compile with `-Wno-error`. These warnings predate
+  the merge: the files are unchanged, and Linux `-Werror` was already on.
+  They matter only for anyone building Folderstorm on Linux with GCC.
+- `llmodelpreview.cpp` was not checked, because the real GLOD package was
+  not available here (see below). Upstream and Folderstorm have the same
+  file.
+- After building, the library tests `llbase64` (including the merged
+  Folderstorm binary-message cases), `lldir`, `lldiskcache` and
+  `lldiriterator` passed.
+
+Limits of this check: `3p.firestormviewer.org` and the LL S3 bucket were
+unreachable from the container. GLOD, discord-rpc, Vivox/SLVoice,
+jemalloc, glib, nanosvg and Go 1.25 were replaced with stubs, system
+packages or the upstream source headers. Linking and running the viewer
+were not attempted.

@@ -65,7 +65,7 @@ LLControlVariable* control(const std::string& key)
     const auto* entry = descriptor(key);
     return entry ? (entry->account ? gSavedPerAccountSettings : gSavedSettings).getControl(entry->control) : nullptr;
 }
-State read(const std::string& key)
+State readPreference(const std::string& key)
 {
     const auto var = control(key);
     return var ? State{var->getSaveValue(),var->getValue(),var->getDefault(),var->hasUnsavedValue(),var->isPersisted()} : State{};
@@ -164,7 +164,7 @@ struct Service
                 connections[key] = var->getCommitSignal()->connect([this,key](LLControlVariable*,const LLSD&,const LLSD&)
                 { if (!writing) transaction.changed(key); });
             }
-            const auto current = read(key);
+            const auto current = readPreference(key);
             const auto previous = observed.find(key);
             if (previous != observed.end() && !transaction.same(previous->second,current)) transaction.changed(key);
             observed[key] = current;
@@ -172,7 +172,7 @@ struct Service
     }
     void remember()
     {
-        for (auto& entry : observed) entry.second = read(entry.first);
+        for (auto& entry : observed) entry.second = readPreference(entry.first);
     }
     void write(const std::string& key, const LLSD& val, bool saved)
     {
@@ -191,7 +191,7 @@ struct Service
     {
         if (!transaction.busy()) return;
         const auto current = identity();
-        auto owned = current == transaction.source() ? transaction.owned(read) : std::vector<std::string>();
+        auto owned = current == transaction.source() ? transaction.owned(readPreference) : std::vector<std::string>();
         for (const auto effect : {Effect::Camera,Effect::Graphics})
             for (const auto& entry : transaction.entries())
                 if (const auto* desc = descriptor(entry.key))
@@ -208,7 +208,7 @@ struct Service
             if (const auto* desc = descriptor(entry.key)) if (desc->effect == Effect::Camera && (entry.external || std::find(owned.begin(),owned.end(),entry.key) == owned.end())) restoreDirty = false;
         const bool dirtyOwned = restoreDirty && LLPresetsManager::instance().isCameraDirty();
         WriteScope scope(*this,owned);
-        last = transaction.cancel(current,read,[this](const std::string& key,const LLSD& val,bool saved){write(key,val,saved);},
+        last = transaction.cancel(current,readPreference,[this](const std::string& key,const LLSD& val,bool saved){write(key,val,saved);},
             [opening,&owned](const std::string& key)
             {
                 if (const auto* entry = descriptor(key)) return unavailable(*entry,opening,true).empty();
@@ -274,7 +274,7 @@ struct Service
                 if (id == "quick_jump") row["description"] = "Skip the finish animation for future jumps; does not jump or move the avatar";
                 if (id == "selection_beam") row["description"] = "Local selection-beam display; does not suppress outgoing beam effects";
             }
-            else if (nativeType(entry)) row["layers"] = layers(read(id));
+            else if (nativeType(entry)) row["layers"] = layers(readPreference(id));
             rows.append(row);
         }
         return rows;
@@ -284,7 +284,7 @@ struct Service
         LLSD rows = LLSD::emptyArray();
         for (const auto& entry : transaction.entries())
         {
-            LLSD row = llsd::map("id",entry.key,"before",layers(entry.before),"after",layers(entry.expected),"external_conflict",entry.external || !transaction.same(read(entry.key),entry.expected));
+            LLSD row = llsd::map("id",entry.key,"before",layers(entry.before),"after",layers(entry.expected),"external_conflict",entry.external || !transaction.same(readPreference(entry.key),entry.expected));
             rows.append(row);
         }
         return rows;
@@ -350,7 +350,7 @@ bool available(const LLSD& request, const std::vector<std::string>& ids, std::ui
         if (!self.transaction.busy() || request["transaction_id"].asString() != self.transaction.id() || !(identity() == self.transaction.source())) { error = "conflict: transaction does not belong to this login"; return false; }
         if (op == "accept")
         {
-            if (!self.transaction.canAccept(identity(),request["transaction_id"].asString(),expected,now(),read)) { error = "conflict: draft changed externally or expired"; return false; }
+            if (!self.transaction.canAccept(identity(),request["transaction_id"].asString(),expected,now(),readPreference)) { error = "conflict: draft changed externally or expired"; return false; }
             for (const auto& entry : self.transaction.entries()) if (const auto* desc = descriptor(entry.key)) if (const auto reason = unavailable(*desc); !reason.empty()) { error = reason + ": draft is unavailable"; return false; }
         }
     }
@@ -381,17 +381,17 @@ bool FSPreferencesListener::prepareAssistant(FSAssistantPreparedOperation& opera
         for (const auto& entry : self.transaction.entries())
         {
             const auto after = operation.request["op"].asString() == "cancel" ? label(entry.before) : "saved and effective " + label(entry.expected.effective);
-            LLSD row = llsd::map("name",entry.key,"before_name",label(read(entry.key)),"after_name",after); operation.summary["subjects"].append(row);
+            LLSD row = llsd::map("name",entry.key,"before_name",label(readPreference(entry.key)),"after_name",after); operation.summary["subjects"].append(row);
         }
     else for (const auto& id : ids)
-    { LLSD row = llsd::map("name",id); if (write) { row["before_name"] = label(read(id)); row["after_name"] = "runtime " + label(changes[id]) + "; saved value unchanged"; } operation.summary["subjects"].append(row); }
+    { LLSD row = llsd::map("name",id); if (write) { row["before_name"] = label(readPreference(id)); row["after_name"] = "runtime " + label(changes[id]) + "; saved value unchanged"; } operation.summary["subjects"].append(row); }
     if (write && operation.request["op"].asString() == "preview")
         for (const auto effect : {Effect::Camera,Effect::Graphics})
             if (std::any_of(ids.begin(),ids.end(),[effect](const std::string& id){return descriptor(id)->effect == effect;}))
             {
                 const std::string key = effect == Effect::Camera ? CAMERA_PRESET : GRAPHICS_PRESET;
-                operation.summary["subjects"].append(llsd::map("name",key,"before_name",label(read(key)),"after_name","preset label may clear at runtime; saved value unchanged"));
-                if (effect == Effect::Camera) operation.summary["subjects"].append(llsd::map("name",CAMERA_PRESET_TYPE,"before_name",label(read(CAMERA_PRESET_TYPE)),"after_name","camera preset type may become Custom at runtime; saved value unchanged"));
+                operation.summary["subjects"].append(llsd::map("name",key,"before_name",label(readPreference(key)),"after_name","preset label may clear at runtime; saved value unchanged"));
+                if (effect == Effect::Camera) operation.summary["subjects"].append(llsd::map("name",CAMERA_PRESET_TYPE,"before_name",label(readPreference(CAMERA_PRESET_TYPE)),"after_name","camera preset type may become Custom at runtime; saved value unchanged"));
             }
     operation.summary["subject_count"] = static_cast<S32>(operation.summary["subjects"].size());
     return true;
@@ -441,18 +441,18 @@ void FSPreferencesListener::dispatch(const LLSD& request)
         }
         if (!fs_assistant::asyncAllowed()) return response.error("session_changed: preview authority changed");
         if (!FSWorkspaceController::instance().preparePreferencesPreview()) return response.error("busy: a workspace transaction owns viewer settings");
-        if (!self.transaction.begin(identity(),LLUUID::generateNewID().asString(),expected,now(),ttl,keys,read)) return response.error("conflict: preview could not acquire this revision");
+        if (!self.transaction.begin(identity(),LLUUID::generateNewID().asString(),expected,now(),ttl,keys,readPreference)) return response.error("conflict: preview could not acquire this revision");
         self.policyGeneration = FSEventAPIBridge::getPolicyGeneration();
         self.cameraTouched = camera; self.cameraDirtyBefore = LLPresetsManager::instance().isCameraDirty();
         {
             Service::WriteScope writing(self,keys);
             for (const auto& id : ids) self.write(id,changes[id],false);
-            self.transaction.remember(read);
+            self.transaction.remember(readPreference);
         }
-        for (const auto& id : ids) if (!llsd_equals(read(id).effective,changes[id]))
+        for (const auto& id : ids) if (!llsd_equals(readPreference(id).effective,changes[id]))
         { self.cancel("native_preview_refused"); return response.error("conflict: native control refused the exact draft; inspect status for restoration"); }
         for (const auto& entry : self.transaction.entries())
-            if (!llsd_equals(read(entry.key).saved,entry.before.saved) || read(entry.key).persisted != entry.before.persisted || !llsd_equals(read(entry.key).defaultValue,entry.before.defaultValue))
+            if (!llsd_equals(readPreference(entry.key).saved,entry.before.saved) || readPreference(entry.key).persisted != entry.before.persisted || !llsd_equals(readPreference(entry.key).defaultValue,entry.before.defaultValue))
             { self.cancel("native_preview_changed_saved_layer"); return response.error("conflict: native preview changed a saved/default layer; inspect status for restoration"); }
         result = self.base(); result["status"] = "previewed"; result["changes"] = self.draft();
     }
@@ -460,8 +460,8 @@ void FSPreferencesListener::dispatch(const LLSD& request)
     {
         if (!fs_assistant::asyncAllowed()) return response.error("session_changed: acceptance authority changed");
         const auto draft = self.draft();
-        Service::WriteScope writing(self,self.transaction.owned(read));
-        self.last = self.transaction.accept(identity(),request["transaction_id"].asString(),expected,now(),read,[&self](const std::string& key,const LLSD& val,bool saved){self.write(key,val,saved);});
+        Service::WriteScope writing(self,self.transaction.owned(readPreference));
+        self.last = self.transaction.accept(identity(),request["transaction_id"].asString(),expected,now(),readPreference,[&self](const std::string& key,const LLSD& val,bool saved){self.write(key,val,saved);});
         self.lastReason = "explicit_mcp_accept"; self.cameraTouched = false;
         result = self.base(); result["status"] = self.last.state; result["accepted_draft"] = draft;
         result["persistence"] = "saved_control_layers; normal viewer settings-file lifecycle";
@@ -502,7 +502,7 @@ bool fs_preferences_preset_invalidated(bool camera)
     for (const auto& entry : self.transaction.entries())
         if (entry.key == key)
         {
-            const bool hidden = !entry.external && self.transaction.same(read(key),entry.expected) &&
+            const bool hidden = !entry.external && self.transaction.same(readPreference(key),entry.expected) &&
                 !entry.before.effective.asString().empty() && entry.expected.effective.asString().empty();
             self.transaction.changed(key);
             if (camera) self.transaction.changed(CAMERA_PRESET_TYPE);

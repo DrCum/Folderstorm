@@ -11,6 +11,12 @@
 #include <utility>
 #include <vector>
 
+// On Linux the viewer PCH includes GL/glx.h, whose X11 headers define None as
+// a macro. It would replace Effect::None below and in every user of this model.
+#ifdef None
+#undef None
+#endif
+
 // No viewer dependencies. The native adapter supplies the only control lookup
 // and performs all runtime/permission checks before entering this transaction.
 namespace fs_preferences

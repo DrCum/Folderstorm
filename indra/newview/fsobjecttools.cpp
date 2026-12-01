@@ -919,7 +919,7 @@ void submitContentsPut(const std::shared_ptr<Mutation>& value)
     value->insertionGeneration=prim->getInventoryServerGeneration();
     value->observe(prim);value->refresh=true;value->submitted=true;value->receipt["state"]="submitted_unknown";
     LLPointer<LLViewerInventoryItem> copy=new LLViewerInventoryItem(item);
-    if(item->getActualType()==LLAssetType::AT_LSL_TEXT)prim->saveScript(copy,value->request["running"].asBoolean(),true);
+    if(item->getActualType()==LLAssetType::AT_LSL_TEXT)prim->saveScript(copy,value->request["running"].asBoolean(),true,LLUUID::null);
     else prim->updateInventory(copy,TASK_INVENTORY_ITEM_KEY,true);
     value->receipt["source_retained"]=true;
 }
