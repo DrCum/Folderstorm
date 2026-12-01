@@ -133,12 +133,12 @@ container, against the merged tree plus the follow-up fixes.
 - Every `newview` translation unit compiles, except as noted below. The
   failures the merge caused are the API breaks listed above, and all of
   them are fixed.
-- Seven unchanged Folderstorm files (`fsassistantsocial`, `fschatupload`,
-  `fsfloatergifboard`, `fsobjecttools`, `fsposelistener`, `fsreleaseviewer`,
-  `fssharedposemanager`, plus `fscrashviewer` for one fortify warning) fail
-  only GCC's `-Werror` (`misleading-indentation`, one `uninitialized` in an
-  inlined `memcpy`). They compile with `-Wno-error`. These warnings predate
-  the merge: the files are unchanged, and Linux `-Werror` was already on.
+- Eight Folderstorm files fail only GCC's `-Werror`: `fsassistantsocial`,
+  `fschatupload`, `fsfloatergifboard`, `fsobjecttools`, `fsposelistener`,
+  `fsreleaseviewer`, `fssharedposemanager` (`misleading-indentation`) and
+  `fscrashviewer` (one `uninitialized` in an inlined `memcpy`). They
+  compile with `-Wno-error`. These warnings predate the merge: the merge
+  didn't touch the flagged lines, and Linux `-Werror` was already on.
   They matter only for anyone building Folderstorm on Linux with GCC.
 - `llmodelpreview.cpp` was not checked, because the real GLOD package was
   not available here (see below). Upstream and Folderstorm have the same
