@@ -49,12 +49,12 @@ public:
     static std::shared_ptr<FSPrimfeedAuth> create(authorized_callback_t callback);
     static std::unique_ptr<LLEventPump> sPrimfeedAuthPump;
     ~FSPrimfeedAuth();
-    
+
     // Should be called by the chat interceptor when an oauth token is received.
     void onOauthTokenReceived(const std::string_view& oauth_token);
     void onInstantMessage(const LLSD& message);
     void onChatMessage(const LLSD& message);
-    
+
     // Begin the login request flow.
     void beginLoginRequest();
     // Check the user status.
@@ -63,7 +63,7 @@ public:
     static bool isAuthorized(){ return (!gSavedPerAccountSettings.getString("FSPrimfeedOAuthToken").empty()); }
     static void initiateAuthRequest();
     static void resetAuthStatus();
-    
+
 private:
     static std::shared_ptr<FSPrimfeedAuth> sPrimfeedAuth;
 
@@ -71,7 +71,7 @@ private:
     authorized_callback_t mCallback;
     std::string mOauthToken;
     std::string mRequestId;
-    
+
     // Callback when a login request response is received.
     void gotRequestId(bool success, const LLSD &response);
     // Validate the login request.

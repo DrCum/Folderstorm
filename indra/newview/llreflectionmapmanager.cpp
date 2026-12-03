@@ -1481,7 +1481,7 @@ void renderReflectionProbe(LLReflectionMap* probe, std::map<LLSpatialGroup*, int
 void LLReflectionMapManager::renderDebug()
 {
     gDebugProgram.bind();
-    
+
     std::map<LLSpatialGroup*, int>  groupCount;
     std::map<LLViewerObject*, int>  objCount;
     std::map<F32*,            int>  locCount;

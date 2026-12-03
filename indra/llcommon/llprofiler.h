@@ -74,9 +74,9 @@
 #define LL_PROFILER_CONFIGURATION           LL_PROFILER_CONFIG_FAST_TIMER
 #endif
 
-// <FS:Beq> We use the active flag to control deferred profiling. 
+// <FS:Beq> We use the active flag to control deferred profiling.
 // It is functionally separate to the (poorly named) gProfilerEnabled flag
-namespace LLProfiler 
+namespace LLProfiler
 {
     extern bool active;
 }

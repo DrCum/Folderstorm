@@ -268,7 +268,7 @@ namespace
             }
 
             // <FS:Beq> Improve bugsplat reporting with attributes
-            LLAppViewer::instance()->writeDebugInfo();            
+            LLAppViewer::instance()->writeDebugInfo();
             sBugSplatSender->sendAdditionalFile(WCSTR(BugSplatAttributes::getCrashContextFileName())); // <FS:Beq/> Add the new attributes file
             // </FS:Beq>
 
@@ -741,7 +741,7 @@ void LLAppViewerWin32::bugsplatAddStaticAttributes(const LLSD& info)
 
         bugSplatMap.setAttribute("CPU", info["CPU"].asString());
         bugSplatMap.setAttribute("Graphics Driver", info["GRAPHICS_DRIVER_VERSION"].asString());
-        bugSplatMap.setAttribute("CPU MHz", (S32)gSysCPU.getMHz()); // 
+        bugSplatMap.setAttribute("CPU MHz", (S32)gSysCPU.getMHz()); //
 #ifdef USE_AVX2_OPTIMIZATION
         bugSplatMap.setAttribute("SIMD", "AVX2");
 #elif USE_AVX_OPTIMIZATION

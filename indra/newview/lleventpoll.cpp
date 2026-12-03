@@ -237,7 +237,7 @@ namespace Details
                     {
                         // Server is supposed to hold request for 20 to 30 seconds.
                         // If it didn't hold the request at least for 10s, treat as an error.
-                        // <FS:Beq> FIRE-36454 TP Disconnects in 7.2.3                        
+                        // <FS:Beq> FIRE-36454 TP Disconnects in 7.2.3
                         // LL_WARNS("LLEventPollImpl") << "Response arrived too early, status: " << status.toTerseString()
                         //     << ", time passed: " << message_time.getElapsedSeconds() << LL_ENDL;
                         LL_WARNS("LLEventPollImpl") << "Response arrived too early, status: " << status.toTerseString()

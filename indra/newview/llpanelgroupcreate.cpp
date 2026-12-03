@@ -125,7 +125,7 @@ void LLPanelGroupCreate::refreshCreatedGroup(const LLUUID& group_id)
     //params["group_id"] = group_id;
     //params["open_tab_name"] = "panel_group_info_sidetray";
     //LLFloaterSidePanelContainer::showPanel("people", "panel_group_info_sidetray", params);
-    if (gSavedSettings.getBOOL("FSUseStandaloneGroupFloater")) 
+    if (gSavedSettings.getBOOL("FSUseStandaloneGroupFloater"))
     {
         FSFloaterGroup::closeGroupFloater(LLUUID::null);
         FSFloaterGroup::openGroupFloater(group_id);

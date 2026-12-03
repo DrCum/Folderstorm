@@ -709,8 +709,8 @@ public:
 // [SL:KB] - Patch: Render-TextureToggle (Catznip-4.0)
     static bool             sRenderTextures;
 // [/SL:KB]
-    static LLVector3        sLastFocusPoint;// <FS:Beq/> FIRE-16728 focus point lock & free focus DoF 
-    static bool             sDoFEnabled;// <FS:Beq/> FIRE-32023 focus point render 
+    static LLVector3        sLastFocusPoint;// <FS:Beq/> FIRE-16728 focus point lock & free focus DoF
+    static bool             sDoFEnabled;// <FS:Beq/> FIRE-32023 focus point render
     static LLTrace::EventStatHandle<S64> sStatBatchSize;
 
     class RenderTargetPack
@@ -737,7 +737,7 @@ public:
     // <FS:Beq> Fix the build floater preview window
     // dedicated 2048x2048 render target for preview
     // used by preview window dynamic textures
-    LLRenderTarget mPreviewScreen; 
+    LLRenderTarget mPreviewScreen;
     // </FS:Beq>
 
     // Auxillary render target pack scaled to the hero probe's per-face size.

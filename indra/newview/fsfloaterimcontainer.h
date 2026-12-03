@@ -47,7 +47,7 @@ public:
     void onClose(bool app_quitting) override;
     void onCloseFloater(LLUUID& id);
     void draw() override;
-    void addFloater(LLFloater* floaterp, 
+    void addFloater(LLFloater* floaterp,
                     bool select_added_floater,
                     LLTabContainer::eInsertionPoint insertion_point = LLTabContainer::END) override;
 

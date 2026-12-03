@@ -328,7 +328,7 @@ void Omnifilter::onRemoveRuleSetClicked()
     {
         LLNotificationsUtil::add("OmniFilterRemoveRuleSetDefault", LLSD(), LLSD());
     }
-    // Else prompt the user with a confirmation notification if they really want to remove the 
+    // Else prompt the user with a confirmation notification if they really want to remove the
     else
     {
         LLSD args;
@@ -353,7 +353,7 @@ void Omnifilter::onImportRuleSetClicked()
         // If found, assign the FILTER_NAME ([Omnifilter]) to the item names.
         active_panel->setFilterSubString(OmnifilterEngine::FILTER_NAME);
     }
-    
+
     // Display an instruction notification to the end user.
     LLNotificationsUtil::add("OmnifilterImportInstructions", LLSD(), LLSD());
 }
@@ -377,7 +377,7 @@ void Omnifilter::onNewRuleSetNameSelectedCallback(const LLSD& notification, cons
     if (option == 0) // YES
     {
         std::string new_name = response["new_name"].asString();
-        // Try to perform the actual creating a new rule set. 
+        // Try to perform the actual creating a new rule set.
         S32 return_value = instance->addNewRuleSet(new_name);
 
         if (return_value == 1)
@@ -419,7 +419,7 @@ void Omnifilter::onCloneRuleSetNameSelectedCallback(const LLSD& notification, co
     if (option == 0) // YES
     {
         std::string new_name = response["new_name"].asString();
-        // Try to perform the actual cloning of the rule set. 
+        // Try to perform the actual cloning of the rule set.
         S32 return_value = instance->addClonedRuleSet(new_name);
         // If the cloning succeeded
         if (return_value == 1)
@@ -459,7 +459,7 @@ void Omnifilter::onRemoveRuleSetConfirmedCallback(const LLSD& notification, cons
         std::string tooltip_msg;
         // Get the index of the current rule set being removed.
         S32 current_index = gSavedSettings.getS32("OmnifilterRuleSetID");
-        // Try to perform the actual removal. 
+        // Try to perform the actual removal.
         S32 return_value = instance->removeCurrentRuleSet();
         // If the removal succeeded
         if (return_value == 1)
@@ -573,7 +573,7 @@ bool Omnifilter::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop, EDragAndD
     if (cargo_type == DAD_NOTECARD)
     {
         *accept = ACCEPT_YES_SINGLE;
-        // Flag that the notecard will be accepted        
+        // Flag that the notecard will be accepted
         if (item && drop)
         {
             // Check to see if the notecard is valid first
@@ -655,7 +655,7 @@ void Omnifilter::onRuleSetChanged()
     gSavedSettings.setS32("OmnifilterRuleSetID", mRuleSetsCmb->getCurrentIndex());
     // Assign and reload the current rule
     instance->assignRuleSetNameFromSettings();
-    
+
     instance->assignRuleSet(true);
     reloadRule();
 }
@@ -688,7 +688,7 @@ void Omnifilter::reloadRule()
     // Clear the current needles
     mNeedleListCtrl->clearRows();
     mNeedleListCtrl->clear();
-    
+
     //  Loop over the ordered list
     for (const auto& needle_name : instance->getOrderedNeedleList())
     {

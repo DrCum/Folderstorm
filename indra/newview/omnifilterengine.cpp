@@ -117,7 +117,7 @@ bool OmnifilterEngine::matchStrings(std::string_view needle_string, std::string_
             {
                 re_flags |= boost::regex::icase;
             }
-            boost::regex re(std::string(needle_string), re_flags);            
+            boost::regex re(std::string(needle_string), re_flags);
             if (ll_regex_match(std::string(haystack_string), re))
             {
                 return true;
@@ -450,8 +450,8 @@ bool OmnifilterEngine::importFromLLSD(const LLSD& needle_rule_sets_llsd)
     S32 rule_set_index = 0;
     for (const auto&[new_rule_set_name, new_rule_set_llsd] : llsd::inMap(needle_rule_sets_llsd))
     {
-        
-        // If there is an order tag, then 
+
+        // If there is an order tag, then
         if (new_rule_set_llsd.has("order"))
         {
             // Add the rule set name to the ordered list at the order position.
@@ -582,7 +582,7 @@ LLSD OmnifilterEngine::exportToLLSD(const std::string& rule_set_name)
     }
     // Loop over the ordered rule set names
     const auto& export_rule_set_name = rule_set_name;
-    {        
+    {
         // Get the map of needles that have the name of the current ordered rule set
         const auto& export_rule_set = mNeedleRuleSets[export_rule_set_name];
 
@@ -672,7 +672,7 @@ S32 OmnifilterEngine::removeCurrentRuleSet()
 {
     // If the current rule set list contains the currently selceted rule set, then erase it.
     if (mNeedleRuleSets.contains(mCurrentSelectedRuleSet))
-    {        
+    {
         S32 current_index = gSavedSettings.getS32("OmnifilterRuleSetID");
         // If the current index is greater then the
         if (current_index == 0)
@@ -798,7 +798,7 @@ S32 OmnifilterEngine::exportRuleSetToNotecard(std::string_view new_name, LLPoint
 
     // Need to see if there is a notecard with the same name.
     LLUUID notecard_category_uuid = gInventory.findCategoryUUIDForType(LLFolderType::FT_NOTECARD);
-    
+
     // If the notecard categroy is missing in the users inventory, return an error
     if (notecard_category_uuid.isNull())
     {
@@ -842,7 +842,7 @@ void OmnifilterEngine::exportNotecardCreatedCallback(const LLUUID& notecard_uuid
         LLInventoryItem* item = gInventory.getItem(notecard_uuid);
         // Convert the current rule set to an LLSD to be exported
         LLSD output_rule_set_llsd = exportToLLSD(mCurrentSelectedRuleSet);
-        
+
         // If the rule set named was not found/exported, return an error code.
         if (!output_rule_set_llsd.isMap())
         {
@@ -1229,7 +1229,7 @@ void OmnifilterEngine::onRuleSetsUpdated()
 // If 0.0 is used, the code skips the delay and calls the response directly.
 void OmnifilterEngine::createDelayedResponse(LLNotificationPtr notification, LLSD response, F32 delay)
 {
-    // Based upon the LLCallbackList 
+    // Based upon the LLCallbackList
     doAfterInterval(boost::bind(&OmnifilterEngine::sendDelayedResponse, this, notification, response), delay);
 }
 

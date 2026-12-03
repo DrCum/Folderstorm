@@ -131,7 +131,7 @@ void LLInitialWearablesFetch::processContents()
     LLInventoryModel::cat_array_t cat_array;
     LLInventoryModel::item_array_t wearable_array;
     LLFindWearables is_wearable;
-    // <FS:Beq> FIRE-34403 - Still Occasional crashes on large inventories (or slow grid asset servers?) . 
+    // <FS:Beq> FIRE-34403 - Still Occasional crashes on large inventories (or slow grid asset servers?) .
     // Let's downgrade this assertion. This entire codepath is only accessed by OpenSim until they get AISV3 then we can remove it.
     // llassert_always(mComplete.size() != 0);
     if (mComplete.size() == 0)

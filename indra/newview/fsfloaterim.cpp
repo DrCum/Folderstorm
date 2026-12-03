@@ -1280,7 +1280,7 @@ FSFloaterIM* FSFloaterIM::show(const LLUUID& session_id)
     // <AS:chanayane> [FIRE-34494] fixes unable to open an IM with someone who started a group chat
     // Prevent showing non-IM sessions in FSFloaterIM::show()
     LLIMModel::LLIMSession* session = LLIMModel::getInstance()->findIMSession(session_id);
-    if (!session || ( 
+    if (!session || (
            IM_NOTHING_SPECIAL          != session->mType
         && IM_SESSION_P2P_INVITE       != session->mType
         && IM_SESSION_INVITE           != session->mType

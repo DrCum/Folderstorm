@@ -16,7 +16,7 @@ STUBS = r'''
 #include <memory>
 #include <set>
 using S32=int;using F32=float;using MASK=int;using KEY=int;
-constexpr MASK MASK_NONE=0;constexpr KEY KEY_RETURN=13;
+inline constexpr MASK MASK_NONE=0;inline constexpr KEY KEY_RETURN=13;
 struct LLRectf{float mLeft=0;};struct Rect{int width=320;int getWidth()const{return width;}};
 struct LLView{virtual ~LLView()=default;Rect rect;const Rect& getRect()const{return rect;}LLView* getParent()const{return nullptr;}};
 struct LLPanel:LLView{bool childHandled=false;void setFocus(bool){}bool childrenHandleMouseDown(int,int,int){return childHandled;}bool handleKeyHere(KEY,MASK){return false;}};

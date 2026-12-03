@@ -1,15 +1,40 @@
+# Generated, vendored and third-party sources keep their upstream formatting
+# and headers; the Linden source checks skip them.
+exclude: ^indra/newview/third_party/
 repos:
   - repo: https://github.com/secondlife/git-hooks.git
     rev: v1.0.2
     hooks:
-      - id: opensource-license
       - id: llsd
-      - id: no-trigraphs
-      - id: copyright
       - id: end-of-file
         files: \.(cpp|c|m|mm|h|py|glsl|cmake|txt)$
         exclude: language.txt
+  # Local copies of the secondlife/git-hooks v1.0.2 source checks that
+  # tolerate non-UTF-8 input; see scripts/pre-commit-hooks/linden_checks.py.
+  # Files listed in a baseline predate the header checks and are exempt
+  # until they gain a license/copyright notice: remove them from the list
+  # when they do.  New files must carry both notices.
+  - repo: local
+    hooks:
+      - id: opensource-license
+        name: Code Has Opensource License
+        entry: python scripts/pre-commit-hooks/linden_checks.py opensource-license --baseline scripts/pre-commit-hooks/opensource-license-baseline.txt
+        language: python
+        files: \.(?:cpp|c|h|py|glsl)$
+      - id: no-trigraphs
+        name: Check for Trigraphs
+        entry: python scripts/pre-commit-hooks/linden_checks.py no-trigraphs
+        language: python
+        files: \.(?:cpp|c|h)$
+      - id: copyright
+        name: Copyright
+        entry: python scripts/pre-commit-hooks/linden_checks.py copyright --baseline scripts/pre-commit-hooks/copyright-baseline.txt
+        language: python
+        files: \.(?:cpp|c|h|py|glsl)$
       - id: indent-with-spaces
+        name: Check Indentation (Spaces)
+        entry: python scripts/pre-commit-hooks/linden_checks.py indent-with-spaces
+        language: python
         files: \.(cpp|c|m|mm|h|inl|py|glsl|cmake)$
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

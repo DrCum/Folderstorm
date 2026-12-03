@@ -473,7 +473,7 @@ bool NACLAntiSpamRegistry::checkNewlineFlood(EAntispamQueue queue, const LLUUID&
     return true;
 }
 
-bool NACLAntiSpamRegistry::isBlockedOnQueue(EAntispamQueue queue, const LLUUID& source) 
+bool NACLAntiSpamRegistry::isBlockedOnQueue(EAntispamQueue queue, const LLUUID& source)
 {
     // skip all checks if we're we've been administratively turned off
     static LLCachedControl<bool> useAntiSpam(gSavedSettings, "UseAntiSpam");

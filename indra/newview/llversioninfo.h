@@ -112,7 +112,7 @@ public:
     ViewerMaturity getViewerMaturity() const;
 
 // <FS:Beq> Add an FS specific viewer maturity enum
-    using FSViewerMaturity = 
+    using FSViewerMaturity =
     enum class FSViewerMaturityEnum
     {
         UNOFFICIAL_VIEWER=0,

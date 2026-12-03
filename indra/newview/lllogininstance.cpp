@@ -284,7 +284,7 @@ void LLLoginInstance::constructAuthParams(LLPointer<LLCredential> user_credentia
             {
                 mfa_hash = data_map[user_id].asString();
             }
-            // <FS:Beq> add some debug output for mfa_hash            
+            // <FS:Beq> add some debug output for mfa_hash
             if (mfa_hash.empty())
             {
                 LL_DEBUGS("MFA") << "MFA hash from secuire store is empty" << LL_ENDL;
@@ -623,16 +623,16 @@ void LLLoginInstance::saveMFAHash(LLSD const& response)
         // <FS:Beq> add some debug output for mfa_hash
         LL_DEBUGS("MFA") << "In saveMFAHash, removing mfa_hash from protected map"
                          << LL_ENDL;
-        
+
         // User does not want to save mfa_hash, remove it from the protected map
         gSecAPIHandler->removeFromProtectedMap("mfa_hash", grid, user_id);
     }
-    
+
     // TODO(brad) - related to SL-17223 consider building a better interface that sync's automatically
     // <FS:Beq> add some debug output for mfa_hash
     LL_DEBUGS("MFA") << "In saveMFAHash, syncing protected map"
                      << LL_ENDL;
-    
+
     gSecAPIHandler->syncProtectedMap();
 }
 

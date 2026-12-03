@@ -1489,7 +1489,7 @@ void LLGLManager::initExtensions()
 
     LL_DEBUGS("RenderInit") << "GL Probe: Getting symbols" << LL_ENDL;
 // FIRE-34655 - VRAM detection failing on Linux. Load all the GL functions we need.
-#if LL_LINUX && !LL_MESA_HEADLESS    
+#if LL_LINUX && !LL_MESA_HEADLESS
     mHasNVXGpuMemoryInfo = ExtensionExists("GL_NVX_gpu_memory_info", gGLHExts.mSysExts);
     mHasAMDAssociations = ExtensionExists("WGL_AMD_gpu_association", gGLHExts.mSysExts);
 #endif

@@ -1104,7 +1104,7 @@ LLVector3 FSPoserAnimator::getJointRotation(LLVOAvatar* avatar, const FSPoserJoi
     FSJointPose* jointPose = posingMotion->getJointPoseByJointName(joint.jointName());
     if (!jointPose)
         return vec3;
- 
+
     return translateRotationFromQuaternion(jointPose, translation, negation, jointPose->getPublicRotation());
 }
 

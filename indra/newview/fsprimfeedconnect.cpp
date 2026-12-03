@@ -126,7 +126,7 @@ void FSPrimfeedConnect::uploadPhotoCoro(const LLSD& params, LLImageFormatted* im
     if (params.has("store_id") && !params["store_id"].asString().empty())
     {
         headers->append("kynno-selected-store", params["store_id"].asString());
-    }    
+    }
     headers->append("Content-Type",     "multipart/form-data; boundary=" + boundary);
     LL_DEBUGS("primfeed") << "Headers set" << LL_ENDL;
 
@@ -145,7 +145,7 @@ void FSPrimfeedConnect::uploadPhotoCoro(const LLSD& params, LLImageFormatted* im
     if(!response_raw.empty())
     {
         result_LLSD = LlsdFromJson(boost::json::parse(response_raw));
-    }    
+    }
     LLCore::HttpStatus status = LLCoreHttpUtil::HttpCoroutineAdapter::getStatusFromLLSD(result[LLCoreHttpUtil::HttpCoroutineAdapter::HTTP_RESULTS]);
     bool success = (status.getType() == HTTP_OK);
     LL_DEBUGS("primfeed") << "HTTP status =" << (success?"OK":"FAIL") << " "<< status.getMessage() << LL_ENDL;

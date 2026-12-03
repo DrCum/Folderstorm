@@ -13,7 +13,7 @@ if (LINUX)
     target_link_libraries( ll::uilibraries INTERFACE CONAN_PKG::gtk )
     return()
   endif()
-  
+
   target_link_libraries( ll::uilibraries INTERFACE
           fltk
           X11

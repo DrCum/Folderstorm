@@ -22,7 +22,7 @@ if [[ -f "$CONFIG_FILE" ]]; then
                                 --wait 2>&1)
         echo "Notarytool submit:"
         echo $res
-        
+
         if [[ "$res" =~ id:\ ([^[:space:]]+) ]]; then
             match="${BASH_REMATCH[1]}"
             echo "Notarized with id: [$match]"

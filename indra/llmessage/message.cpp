@@ -113,7 +113,7 @@ class LLMessageHandlerBridge : public LLHTTPNode
 void LLMessageHandlerBridge::post(LLHTTPNode::ResponsePtr response,
                             const LLSD& context, const LLSD& input) const
 {
-    LL_PROFILE_ZONE_SCOPED_CATEGORY_NETWORK;    
+    LL_PROFILE_ZONE_SCOPED_CATEGORY_NETWORK;
     std::string name = context[CONTEXT_REQUEST][CONTEXT_WILDCARD]["message-name"];
     char* namePtr = LLMessageStringTable::getInstance()->getString(name.c_str());
 

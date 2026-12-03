@@ -527,7 +527,7 @@ void LLQueuedThread::processRequest(LLQueuedThread::QueuedRequest* req)
                 //         processRequest(req);
                 //     });
                 const auto retry_backoff = 16ms;
-                auto retry_time = LL::WorkQueue::TimePoint::clock::now() + retry_backoff; 
+                auto retry_time = LL::WorkQueue::TimePoint::clock::now() + retry_backoff;
                 req->defer_until(retry_time);
                 LL_PROFILE_ZONE_NAMED("processRequest - post deferred");
                 mRequestQueue.post([this, req]() { processRequest(req); });

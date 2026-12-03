@@ -1243,7 +1243,7 @@ bool LLButton::isLabelTruncated() const
         F32 scale_factor =
             llmin((F32)getRect().getWidth() / (F32)overlay_width, (F32)getRect().getHeight() / (F32)mImageOverlay->getHeight(), 1.f);
         overlay_width = ll_round((F32)overlay_width * scale_factor);
-        
+
         usable_text_width -= (overlay_width + mImgOverlayLabelSpace);
     }
 

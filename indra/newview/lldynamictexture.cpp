@@ -190,9 +190,9 @@ bool LLViewerDynamicTexture::updateAllInstances()
     {
         return true;
     }
-    // <FS:Beq> Add dedicated preview target 
+    // <FS:Beq> Add dedicated preview target
     // LLRenderTarget& preview_target = gPipeline.mAuxillaryRT.deferredScreen;
-    LLRenderTarget& preview_target = gPipeline.mPreviewScreen; 
+    LLRenderTarget& preview_target = gPipeline.mPreviewScreen;
     // </FS:Beq>
     LLRenderTarget& bake_target = gPipeline.mBakeMap;
     if (!preview_target.isComplete() || !bake_target.isComplete())

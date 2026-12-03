@@ -422,7 +422,7 @@ bool LLFloaterFixedEnvironmentWater::postBuild()
 
     LLPanelSettingsWater * panel;
     panel = new LLPanelSettingsWaterMainTab;
-    // <FS:William_W:PanelFileReplace> [PhotoTools] Use FS specific panel XML for Water Settings 
+    // <FS:William_W:PanelFileReplace> [PhotoTools] Use FS specific panel XML for Water Settings
     // panel->buildFromFile("panel_settings_water.xml"); // Original LL line - using default panel XML
     panel->buildFromFile("panel_fs_settings_water.xml"); // Using FS specific panel XML
     // </FS:William_W:PanelFileReplace>

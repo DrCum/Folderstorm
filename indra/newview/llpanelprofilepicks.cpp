@@ -872,7 +872,7 @@ void LLPanelProfilePick::enableSaveButton(bool enable)
         enable = false;
     }
     //</FS:Trish>
-    
+
     childSetVisible("save_changes_lp", enable);
 
     childSetVisible("save_btn_lp", enable && !mNewPick);

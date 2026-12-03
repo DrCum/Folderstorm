@@ -110,7 +110,7 @@ void FSFavoriteGroups::saveFavorites()
             stale_groups.insert(group_id);
         }
     }
-    
+
     if (!stale_groups.empty())
     {
         for (const auto& group_id : stale_groups)

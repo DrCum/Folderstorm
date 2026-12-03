@@ -29,7 +29,10 @@ def fixtures():
         value=text;std::transform(value.begin(),value.end(),value.begin(),[](unsigned char c){return char(std::tolower(c));});return true;
     }
     bool notNull()''')
-    sd = LLSD.replace('std::size_t size()const{return isMap()?map.size():isArray()?array.size():0;}',
+    # Production headers forward-declare `class LLSD`; match the tag so
+    # clang's -Wmismatched-tags stays quiet.
+    sd = LLSD.replace('struct LLSD {', 'class LLSD {\npublic:', 1)
+    sd = sd.replace('std::size_t size()const{return isMap()?map.size():isArray()?array.size():0;}',
                       'int size()const{return int(isMap()?map.size():isArray()?array.size():0);}')
     sd = sd.replace('bool isMap()const', 'bool isUndefined()const{return type==Undefined;}bool isMap()const')
     sd = sd.replace('bool has(const char* key)', 'bool has(const std::string& key)')

@@ -754,7 +754,7 @@ void LLSettingsBlender::update(const LLSettingsBase::BlendFactor& blendf)
     // <FS:Beq> FIRE-34805 another issue with missing EEP on or shortly after login.
     // Ideally we'll find the true fix at a higher level. But for now fix the symptom.
     // mTarget->update();
-    if(mTarget) 
+    if(mTarget)
     {
         mTarget->update();
     }

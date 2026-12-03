@@ -555,8 +555,8 @@ class LLManifest(object, metaclass=LLManifestRegistry):
 
     # <FS:Ansariel> Added for compatibility reasons
     def run_command_shell(self, command):
-        """ 
-        Runs an external command.  
+        """
+        Runs an external command.
         Raises ManifestError exception if the command returns a nonzero status.
         """
         print("Running command:", command)

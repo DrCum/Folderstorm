@@ -209,7 +209,7 @@ bool LLFloaterSettingsDebug::postBuild()
     gSavedSettings.getControl("DebugSettingsHideDefault")->getCommitSignal()->connect(boost::bind(&LLFloaterSettingsDebug::onUpdateFilter, this)); // <FS:Beq/> bind the show changed settings toggle
 
     onUpdateFilter();
-    mSettingsScrollList->sortByColumnIndex(1,true); // <FS:Beq/> Sort by name (column 1) 
+    mSettingsScrollList->sortByColumnIndex(1,true); // <FS:Beq/> Sort by name (column 1)
 
     LLNotificationsUtil::add("DebugSettingsWarning");
 

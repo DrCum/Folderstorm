@@ -105,7 +105,7 @@ void FSPanelPrefs::onOpen(const LLSD& key)
                 getChild<LLTextBox>("build_item_add_disp_rect_txt")->setTextArg("[ITEM]", getString("EmbeddedItemNotAvailable"));
             }
         }
-        
+
         getChild<LLCheckBoxCtrl>("FSBuildPrefs_UseCustomScript")->setEnabled(true);
         mCustomScriptItem = gSavedPerAccountSettings.getString("FSBuildPrefs_CustomScriptItem");
         LLUUID script_id(mCustomScriptItem);
@@ -125,7 +125,7 @@ void FSPanelPrefs::onOpen(const LLSD& key)
                 getChild<LLTextBox>("custom_script_disp_rect_txt")->setTextArg("[SCRIPT]", getString("EmbeddedItemNotAvailable"));
             }
         }
-        
+
         getChild<LLUICtrl>("reset_default_folders")->setEnabled(true);
     }
     else

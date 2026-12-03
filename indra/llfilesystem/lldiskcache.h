@@ -170,7 +170,7 @@ class LLDiskCache :
 
         /**
          * cache the directory size cos it takes forever to calculate it
-         * 
+         *
          */
         uintmax_t mStoredCacheSize{ 0 };
         time_point<system_clock> mLastScanTime{ };
@@ -200,7 +200,7 @@ class LLDiskCache :
          * various parts of the code
          */
         bool mEnableCacheDebugInfo;
-        
+
         std::vector<std::string> mSkipList;  // <FS:Beq/> Vector of "static" untouchable assets that should never be purged
 };
 

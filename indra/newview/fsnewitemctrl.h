@@ -58,7 +58,7 @@ public:
     // Used by the LLPanelContents to let this class to enable rename, sticky sort location
     // and open the supported window if need be.
     void onCreateInvDone(LLHandle<LLPanel> handle, const LLUUID& new_id, const void_callback_t& cb = nullptr);
-    void startDNDInvToObject(const LLUUID& original_UUID, const void_callback_t& cb = nullptr); 
+    void startDNDInvToObject(const LLUUID& original_UUID, const void_callback_t& cb = nullptr);
     void saveAndClearInventoryFlags(); // Saves the Show Inventory settings.xml flags and clears therm
     void restoreInventoryFlags();// Restores the Show Inventory settings.xml flags.
 
