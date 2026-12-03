@@ -1062,7 +1062,8 @@ void finishTaskUpload(const std::shared_ptr<Mutation>& value,const LLSD& result,
     value->receipt["uncertain"]=outcome.uncertain;value->receipt["compiled_known"]=confirmed && result["compiled"].isBoolean();value->receipt["compiled"]=confirmed && result["compiled"].asBoolean();
     if(asset.notNull()){value->confirmedAsset=asset;if(!value->privateRetired)value->receipt["asset_id"]=asset;}
     value->receipt["diagnostics"]=LLSD::emptyArray();std::size_t bytes=0;
-    for(const auto& raw:llsd::inArray(value->privateRetired?LLSD():result["errors"]))
+    const LLSD errors=value->privateRetired?LLSD():result["errors"];
+    for(const auto& raw:llsd::inArray(errors))
     {const auto rawText=raw.isMap()?raw["message"].asString():raw.asString();const auto text=fs_content::excerpt(fs_content::utf8(rawText)?rawText:"Compiler returned an invalid UTF-8 diagnostic",1024);if(bytes+text.size()>8192 || value->receipt["diagnostics"].size()>=64){value->receipt["diagnostics_truncated"]=true;break;}value->receipt["diagnostics"].append(llsd::map("message",text));bytes+=text.size();}
     // Remove cached source bytes; the next complete read must fetch the actual
     // saved revision. Never invoke an editor callback with assistant source.

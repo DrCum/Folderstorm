@@ -1111,7 +1111,7 @@ void LLFavoritesBarCtrl::rebuildFolderEntries()
 
 LLUUID LLFavoritesBarCtrl::itemBeforeOverflow() const
 {
-    return mFirstDropDownItem > 0 && mFirstDropDownItem <= mBarEntries.size()
+    return mFirstDropDownItem > 0 && static_cast<size_t>(mFirstDropDownItem) <= mBarEntries.size()
         ? mBarEntries[mFirstDropDownItem - 1]->getUUID() : LLUUID::null;
 }
 
