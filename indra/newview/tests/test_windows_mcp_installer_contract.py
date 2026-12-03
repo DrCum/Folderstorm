@@ -70,7 +70,18 @@ class WindowsMCPInstallerContract(unittest.TestCase):
         signing = (ROOT / "indra/newview/fs_viewer_manifest.py").read_text()
         self.assertIn("tools/windows-mcp-launcher", cmake)
         self.assertIn("add_custom_target(fs-mcp-launcher-maintenance ALL", cmake)
-        self.assertIn("add_dependencies(copy_w_viewer_manifest migrate-settings fs-mcp fs-mcp-launcher-maintenance)", cmake)
+        # The staging target may gain unrelated dependencies; only require
+        # that one add_dependencies call carries the helper and its peers.
+        import re
+        required = {"migrate-settings", "fs-mcp", "fs-mcp-launcher-maintenance"}
+        staging_dependencies = [
+            set(match.group(1).split())
+            for match in re.finditer(r"add_dependencies\(\s*copy_w_viewer_manifest\s+([^)]*)\)", cmake)
+        ]
+        self.assertTrue(
+            any(required <= dependencies for dependencies in staging_dependencies),
+            "copy_w_viewer_manifest must depend on %s; found %s" % (sorted(required), staging_dependencies),
+        )
         self.assertIn('self.path(self.stage_fs_mcp_launcher_maintenance(), "fs-mcp-launcher-maintenance.exe")', manifest)
         self.assertIn('fs-mcp-launcher-maintenance.exe', signing)
 
