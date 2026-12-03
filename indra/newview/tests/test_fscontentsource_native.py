@@ -90,7 +90,7 @@ struct rlv_handler_t {static bool isEnabled(){return true;}};
 struct Restrictions {bool script=false,note=false;bool hasBehaviour(int b)const{return b==RLV_BHVR_VIEWSCRIPT?script:note;}}gRlvHandler;
 struct Inventory {LLViewerInventoryItem* getItem(const LLUUID& id){return id==item.uuid?&item:nullptr;}}gInventory;
 namespace fs_content {
- constexpr std::size_t textLimit=65536,assetLimit=262144;
+ inline constexpr std::size_t textLimit=65536,assetLimit=262144;
  bool agentInventory(const LLUUID&){return true;}bool library(const LLUUID&){return false;}
  // Hashing is a fixture boundary; production snapshot validation is unchanged.
  std::string hash(const std::string& text){std::string result(64,'0');auto value=std::hash<std::string>{}(text);

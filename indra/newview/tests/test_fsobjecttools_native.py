@@ -38,7 +38,7 @@ STUBS = r'''
 #include <vector>
 #include <cstdio>
 using S32=int;
-namespace fs_content { constexpr std::size_t textLimit=65536; }
+namespace fs_content { inline constexpr std::size_t textLimit=65536; }
 struct LLUUID {
  std::string value; LLUUID()=default; explicit LLUUID(std::string s):value(std::move(s)){}
  bool notNull()const{return validate(value)&&value!="00000000-0000-0000-0000-000000000000";}
@@ -145,11 +145,11 @@ std::vector<LLSD> delivered;
 void reply(const LLSD&,const LLSD& result){delivered.push_back(result);}
 bool fs_assistant_request_allowed(const LLSD&){return true;}
 void settle(const std::shared_ptr<Mutation>& value,const std::string& state,const std::string&){value->receipt["state"]=state;}
-constexpr const char* _PREHASH_GetScriptRunning="GetScriptRunning";
-constexpr const char* _PREHASH_Script="Script";
-constexpr const char* _PREHASH_ObjectID="ObjectID";
-constexpr const char* _PREHASH_ItemID="ItemID";
-constexpr const char* _PREHASH_Running="Running";
+inline constexpr const char* _PREHASH_GetScriptRunning="GetScriptRunning";
+inline constexpr const char* _PREHASH_Script="Script";
+inline constexpr const char* _PREHASH_ObjectID="ObjectID";
+inline constexpr const char* _PREHASH_ItemID="ItemID";
+inline constexpr const char* _PREHASH_Running="Running";
 struct LLMessageSystem {
  LLUUID object,item;LLHost sender;bool running=true,mono=true;int sent=0;
  void newMessageFast(const char*){}void nextBlockFast(const char*){}
