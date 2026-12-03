@@ -14,7 +14,7 @@ if (LINUX)
 
   #use_system_binary(SDL)
   #use_prebuilt_binary(SDL)
-  
+
   target_include_directories( ll::SDL SYSTEM INTERFACE ${LIBS_PREBUILT_DIR}/include)
 
   if( USE_SDL1 )

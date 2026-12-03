@@ -735,8 +735,8 @@ bool LLLocalMeshImportDAE::processSkin(daeDatabase* collada_db, daeElement* coll
     if (apply_joint_offsets)
     {
         int jointname_idx = 0;
-        for (auto jointname_iterator = skininfop->mJointNames.begin(); 
-                jointname_iterator != skininfop->mJointNames.end(); 
+        for (auto jointname_iterator = skininfop->mJointNames.begin();
+                jointname_iterator != skininfop->mJointNames.end();
                 ++jointname_iterator, ++jointname_idx)
         {
             const std::string& name_lookup = *jointname_iterator;
@@ -760,7 +760,7 @@ bool LLLocalMeshImportDAE::processSkin(daeDatabase* collada_db, daeElement* coll
             skininfop->mAlternateBindMatrix.push_back(LLMatrix4a(newinverse));
         }
     }
-    
+
     size_t bind_count = skininfop->mAlternateBindMatrix.size();
     if ((bind_count > 0) && (bind_count != skininfop->mJointNames.size()))
     {
@@ -885,10 +885,10 @@ bool LLLocalMeshImportDAE::processSkin(daeDatabase* collada_db, daeElement* coll
     size_t joint_weight_strider = 0;
     if (vtx_influence_count.getCount() > transformed_positions.size())
     {
-        pushLog("DAE Importer", "WARNING: More weight entries (" 
-            + std::to_string(vtx_influence_count.getCount()) 
-            + ") than positions (" 
-            + std::to_string(transformed_positions.size()) 
+        pushLog("DAE Importer", "WARNING: More weight entries ("
+            + std::to_string(vtx_influence_count.getCount())
+            + ") than positions ("
+            + std::to_string(transformed_positions.size())
             + ").");
         LL_WARNS("LocalMesh") << "More weight entries(" << vtx_influence_count.getCount() << ") than positions("<< transformed_positions.size() << ")." << LL_ENDL;
     }
@@ -1045,7 +1045,7 @@ bool LLLocalMeshImportDAE::processSkeletonJoint(domNode* current_node, std::map<
 {
     // safety checks & name check
     const auto node_name = current_node->getName();
-    
+
     if (!node_name)
     {
         LL_WARNS("LocalMesh") << "nameless node, can't process" << LL_ENDL;

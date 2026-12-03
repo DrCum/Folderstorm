@@ -1,7 +1,7 @@
 # -*- cmake -*-
 
 # USE_KDU can be set when launching cmake as an option using the argument -DUSE_KDU:BOOL=ON
-# When building using proprietary binaries though (i.e. having access to LL private servers), 
+# When building using proprietary binaries though (i.e. having access to LL private servers),
 # we always build with KDU
 if (INSTALL_PROPRIETARY)
   set(USE_KDU ON CACHE BOOL "Use Kakadu library.")
@@ -13,7 +13,7 @@ if( ADDRESS_SIZE EQUAL 64 )
     set( ND_KDU_SUFFIX "_x64" )
   endif( WINDOWS OR LINUX )
 endif( ADDRESS_SIZE EQUAL 64 )
-    
+
 include_guard()
 add_library( ll::kdu INTERFACE IMPORTED )
 

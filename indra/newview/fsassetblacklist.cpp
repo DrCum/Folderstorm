@@ -174,7 +174,7 @@ bool FSAssetBlacklist::removeItem(const LLUUID& id)
     {
         return false;
     }
-    
+
     // Erase for each possible type
     for (auto& [type, container] : mBlacklistTypeContainer)
     {

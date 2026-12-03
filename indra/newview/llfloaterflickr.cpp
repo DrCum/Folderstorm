@@ -243,7 +243,7 @@ void LLFloaterFlickr::update()
 {
     if (LLFloaterReg::instanceVisible("flickr"))
     {
-        LLFloaterSnapshotBase::ImplBase::updatePreviewList( true, true );        
+        LLFloaterSnapshotBase::ImplBase::updatePreviewList( true, true );
     }
 }
 // </FS:Beq>

@@ -282,7 +282,7 @@ std::string LLDXHardware::getDriverVersionWMI(EGPUVendor vendor)
     // supposed to always call CoUninitialize even if init returned false
     CoUninitialize();
 
-    return driver_version; // <FS:Beq/> caching version of driver query 
+    return driver_version; // <FS:Beq/> caching version of driver query
 }
 
 void get_wstring(IDxDiagContainer* containerp, const WCHAR* wszPropName, WCHAR* wszPropValue, int outputSize)

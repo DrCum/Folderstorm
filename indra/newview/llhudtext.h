@@ -60,8 +60,8 @@ protected:
             mText(text),
             mFont(font)
         // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
-        //{}        
-        {            
+        //{}
+        {
             // Added a bool check to see if the current line is blank (empty, or has only a single space character stored.
             // There are issues with users using "Hello World \n \n \n \n" as strings which would create a 4 text segments, but only 1 had actual text
             // and the background would cover all 4, and would not look nice. So store a flag on each segment to see if it is blank, so we don't have to
@@ -73,7 +73,7 @@ protected:
             else
             {
                 mbIsBlank = false;
-            }            
+            }
         }
         // </FS:minerjr> [FIRE-35019]
         F32 getWidth(const LLFontGL* font);
@@ -200,7 +200,7 @@ private:
     std::string     mObjText;
 // [/RLVa:KB]
 
-    // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights   
+    // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
     LLPointer<LLUIImage> mRoundedRectImgp; // Added background rect image from LLHUDNameTag
     F32             mBackgroundHeight; // Store the actual height of the background image (calculated from the visible text segments)
     // <FS:minerjr> [FIRE-35078] llSetText(...) differences in latest Nightly Builds

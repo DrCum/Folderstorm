@@ -6,12 +6,12 @@ then
 fi
 
 if [ $1 == "SL" ] || [ $1 == "OS" ]
-then 
+then
     [ $1 == "SL" ] && l="OS" || l="SL"
 else
     if [ $1 == "test" ] || [ $1 == "?" ]
     then
-        if [ -d "./build-vc150-64" ] 
+        if [ -d "./build-vc150-64" ]
         then
             c="Unknown"
             if [ ! -d "./build-vc150-64-SL" ] && [ -d "./build-vc150-64-OS" ]
@@ -35,9 +35,9 @@ else
 fi
 t=$1
 
-if [ -d "./build-vc150-64" ] 
+if [ -d "./build-vc150-64" ]
 then
-    if [ ! -d "./build-vc150-64-$t" ] 
+    if [ ! -d "./build-vc150-64-$t" ]
     then
         # live folder exists
         # target does not so we are probably good to go
@@ -45,7 +45,7 @@ then
         exit 0
     else
         # target folder exists so probably means that the setup is for the alternate
-        if [ ! -d "./build-vc150-64-$l" ] 
+        if [ ! -d "./build-vc150-64-$l" ]
         then
             # alternate folder not found so we rename the live target back to this
             echo "Currently setup for $l. Renaming default back to $l"
@@ -58,7 +58,7 @@ then
     fi
 fi
 
-if [ -d "./build-vc150-64-$t" ] 
+if [ -d "./build-vc150-64-$t" ]
 then
     # live folder exists
     # target does not so we are probably good to go

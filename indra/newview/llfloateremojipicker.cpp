@@ -143,8 +143,8 @@ public:
         F32 x = (F32)(getRect().getWidth() / 2);
         F32 y = (F32)(getRect().getHeight() / 2);
         // <FS:Beq> Add B&W emoji font support
-        // LLFontGL::getFontEmojiLarge()->render( 
-        LLFontGL::getFontEmojiLarge(useBWEmojis)->render( 
+        // LLFontGL::getFontEmojiLarge()->render(
+        LLFontGL::getFontEmojiLarge(useBWEmojis)->render(
         // </FS:Beq>
             mChar,                      // wstr
             0,                          // begin_offset

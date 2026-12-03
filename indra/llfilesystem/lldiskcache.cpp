@@ -154,7 +154,7 @@ void LLDiskCache::purge()
     std::string cache_path(sCacheDir);
 #endif
     uintmax_t file_size_total = 0; // <FS:Beq/> try to make simple cache less naive.
-    
+
     if (boost::filesystem::is_directory(cache_path, ec) && !ec.failed())
     {
         // <FS:Ansariel> Optimize asset simple disk cache
@@ -196,7 +196,7 @@ void LLDiskCache::purge()
     LL_DEBUGS("LLDiskCache") << "Cache is " << (int)(((F32)file_size_total)/mMaxSizeBytes*100.0) << "% full" << LL_ENDL;
     if( file_size_total < mMaxSizeBytes * (mHighPercent/100) )
     {
-        // Nothing to do here 
+        // Nothing to do here
         LL_DEBUGS("LLDiskCache") << "Not exceded high water - do nothing" << LL_ENDL;
         return;
     }
@@ -322,7 +322,7 @@ void LLDiskCache::purge()
     }
 
     auto newCacheSize = updateCacheSize(remaining_size);
-    LL_INFOS("LLDiskCache") << "Total dir size after purge is " << newCacheSize << LL_ENDL; 
+    LL_INFOS("LLDiskCache") << "Total dir size after purge is " << newCacheSize << LL_ENDL;
     LL_INFOS("LLDiskCache") << "Cache purge took " << execute_time << " ms to execute for " << file_info.size() << " files" << LL_ENDL;
     LL_INFOS("LLDiskCache") << "Deleted: " << del << " Skipped: " << skip << " Kept: " << keep
                            << " Failed: " << failed << " Missing: " << missing << LL_ENDL;
@@ -361,7 +361,7 @@ const std::string LLDiskCache::getCacheInfo()
     }
     else
     {
-        percent_used = ((F32)dirFileSize(sCacheDir) / (F32)mMaxSizeBytes) * 100.0f; 
+        percent_used = ((F32)dirFileSize(sCacheDir) / (F32)mMaxSizeBytes) * 100.0f;
     }
     // </FS:Beq>
     cache_info << std::fixed;

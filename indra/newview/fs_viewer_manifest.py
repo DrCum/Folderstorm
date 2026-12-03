@@ -22,7 +22,7 @@ class FSViewerManifest:
     def fs_is_opensim(self):
         return self.args['viewer_flavor'] == 'oss' #Havok would be hvk
     def fs_is_avx2(self):
-        return self.args['avx2'] == 'ON' 
+        return self.args['avx2'] == 'ON'
 
     def fs_splice_grid_substitution_strings( self, subst_strings ):
         ret = subst_strings
@@ -52,7 +52,7 @@ class FSViewerManifest:
 
     def fs_channel_legacy_oneword(self):
         return "".join(self.channel().split())
-    
+
     def fs_channel_oneword(self):
         return "".join(self.fs_channel_unique().split())
 
@@ -121,7 +121,7 @@ class FSViewerManifest:
 
         if os.path.isfile( debugFile ):
             os.unlink( debugFile )
-            
+
     def fs_save_linux_symbols( self ):
         #AO: Try to package up symbols
         # New Method, for reading cross platform stack traces on a linux/mac host
@@ -140,7 +140,7 @@ class FSViewerManifest:
         pdbName = "firestorm-bin.pdb"
         try:
             subprocess.check_call( [ "pdbcopy.exe" ,
-                                     self.args['configuration'] + "\\firestorm-bin.pdb", 
+                                     self.args['configuration'] + "\\firestorm-bin.pdb",
                                      self.args['configuration'] + "\\firestorm-bin-public.pdb",
                                      "-p"
                                  ], stderr=subprocess.PIPE,stdout=subprocess.PIPE )
@@ -152,7 +152,7 @@ class FSViewerManifest:
                                                                         self.fs_channel_legacy_oneword(),
                                                                         '-'.join(self.args['version']),
                                                                         self.args['viewer_flavor'],
-                                                                        self.address_size)                                      
+                                                                        self.address_size)
         # Store windows symbols we want to keep for debugging in a tar file.
         symbolTar = tarfile.open( name=tarName, mode="w:xz")
         symbolTar.add( "%s/Firestorm-bin.exe" % self.args['configuration'].lower(), "firestorm-bin.exe" )

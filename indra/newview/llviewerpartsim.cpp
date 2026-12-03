@@ -283,7 +283,7 @@ void LLViewerPartGroup::updateParticles(const F32 lastdt)
 
     LLViewerCamera* camera = LLViewerCamera::getInstance();
     LLViewerRegion *regionp = getRegion();
-    // <FS:Beq> FIRE-34600 - Bugsplat AVX2 particle count mismatch    
+    // <FS:Beq> FIRE-34600 - Bugsplat AVX2 particle count mismatch
     // S32 end = (S32) mParticles.size();
     bool changed = false;
     // </FS:Beq>
@@ -407,9 +407,9 @@ void LLViewerPartGroup::updateParticles(const F32 lastdt)
             // mParticles.pop_back() ;
             // delete part ;
             vector_replace_with_last(mParticles, mParticles.begin() + i);
-            --LLViewerPartSim::sParticleCount; 
+            --LLViewerPartSim::sParticleCount;
             delete part ;
-            changed = true; 
+            changed = true;
             // </FS:Beq>
         }
         else
@@ -421,13 +421,13 @@ void LLViewerPartGroup::updateParticles(const F32 lastdt)
                 // <FS:Beq> FIRE-34600 - Bugsplat AVX2 particle count mismatch
                 // LLViewerPartSim::getInstance()->put(part) ;
                 // mParticles[i] = mParticles.back() ;
-                // mParticles.pop_back() ;                
-                vector_replace_with_last(mParticles, mParticles.begin() + i); 
-                LLViewerPartSim::getInstance()->put(part) ; 
+                // mParticles.pop_back() ;
+                vector_replace_with_last(mParticles, mParticles.begin() + i);
+                LLViewerPartSim::getInstance()->put(part) ;
                 // Note: put() uses addpart when succesful, this increase sParticleCount by 1
                 // even though it has stayed the same. If it is not succesful then we need to decrease by 1
                 // so a decrement here works for both cases.
-                --LLViewerPartSim::sParticleCount; 
+                --LLViewerPartSim::sParticleCount;
                 changed = true;
                 // </FS:Beq>
             }
@@ -448,7 +448,7 @@ void LLViewerPartGroup::updateParticles(const F32 lastdt)
     //         gPipeline.markRebuild(mVOPartGroupp->mDrawable, LLDrawable::REBUILD_ALL);
     //     }
     //     LLViewerPartSim::decPartCount(removed);
-    // }    
+    // }
     if (changed)
     {
         if (mVOPartGroupp.notNull())

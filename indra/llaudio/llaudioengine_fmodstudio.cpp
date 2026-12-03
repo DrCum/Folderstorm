@@ -457,7 +457,7 @@ void LLAudioEngine_FMODSTUDIO::setDevice(const LLUUID& device_uuid)
         {
             LL_WARNS() << "Exception FMOD: " << e.code() << " " << e.what() << LL_ENDL;
         }
-        
+
         return;
     }
     catch (const std::exception& e)

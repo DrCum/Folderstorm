@@ -77,12 +77,12 @@ void FSFloaterWhiteListHelper::populateWhitelistInfo()
 
     const std::string slpluginexe_path = gDirUtilp->getLLPluginLauncher();
 
-    std::string whitelist_folder_info = 
+    std::string whitelist_folder_info =
         gDirUtilp->getExecutableDir() + "\n" // Executable Dir
         + gDirUtilp->getOSUserAppDir() + "\n" // Top-level User Data Dir
         + gDirUtilp->getCacheDir(); // "Cache Dir
 
-    std::string whitelist_exe_info = 
+    std::string whitelist_exe_info =
         gDirUtilp->getExecutableFilename() + "\n" // Viewer Binary
         + gDirUtilp->getExecutablePathAndName() + "\n" // Viewer Binary full path
         + gDirUtilp->getBaseFileName(voiceexe_path, false) + "\n" // " Voice Binary"
@@ -91,7 +91,7 @@ void FSFloaterWhiteListHelper::populateWhitelistInfo()
         + slpluginexe_path + "\n" // SLPlugin Launcher full path
         + gDirUtilp->getBaseFileName(dullahan_path, false) + "\n" // SLPlugin Launcher Binary
         + dullahan_path + "\n"
-        ;  
+        ;
 
     getChild<LLTextEditor>("whitelist_folders_editor")->setText(whitelist_folder_info);
     getChild<LLTextEditor>("whitelist_exes_editor")->setText(whitelist_exe_info);

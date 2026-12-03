@@ -26,7 +26,7 @@
  * $/LicenseInfo$
 */
 
-/* 
+/*
  * Handles Primfeed authentication and authorisation through a multi-factor OAuth flow.
  *
  * This module integrates with Primfeed’s Third Party Viewers API.
@@ -120,7 +120,7 @@ void FSPrimfeedAuth::initiateAuthRequest()
     }
     // If no token stored, begin the login request; otherwise check user status.
     sPrimfeedAuth = FSPrimfeedAuth::create(
-        [](bool success, const LLSD &response) 
+        [](bool success, const LLSD &response)
         {
             LLSD event_data = response;
             event_data["responseType"] = "primfeed_auth_response";
@@ -174,7 +174,7 @@ FSPrimfeedAuth::~FSPrimfeedAuth()
         {
             LL_WARNS("FSPrimfeedAuth") << "Unknown exception during chat connection disconnect." << LL_ENDL;
         }
-    }     
+    }
 }
 
 // Factory method to create a shared pointer to FSPrimfeedAuth.
@@ -240,8 +240,8 @@ void FSPrimfeedAuth::beginLoginRequest()
 
     // Pass both success and failure callbacks
     FSCoreHttpUtil::callbackHttpPostRaw(
-        url, 
-        post_data, 
+        url,
+        post_data,
         [self](LLSD const &aData) {
             LL_DEBUGS("FSPrimfeedAuth") << "Login request response(OK): " << aData << LL_ENDL;
             FSPrimfeedAuthResponse(aData,
@@ -258,7 +258,7 @@ void FSPrimfeedAuth::beginLoginRequest()
                 }
             );
         },
-        pHeader, 
+        pHeader,
         options
     );
 }
@@ -282,7 +282,7 @@ void FSPrimfeedAuth::gotRequestId(bool success, const LLSD &response)
     std::string viewer_api_key = gSavedSettings.getString("FSPrimfeedViewerApiKey");
     std::string auth_url = "https://www.primfeed.com/oauth/viewer?r=" + mRequestId + "&v=" + viewer_api_key;
     gViewerWindow->getWindow()->spawnWebBrowser(auth_url, true);
-    
+
 }
 
 /// This function is called by the chat interceptor when the message
@@ -331,7 +331,7 @@ void FSPrimfeedAuth::validateRequest()
     LLCore::HttpOptions::ptr_t options = std::make_shared<LLCore::HttpOptions>();
     options->setWantHeaders(true);
     options->setRetries(0);
-    options->setTimeout(PRIMFEED_CONNECT_TIMEOUT); 
+    options->setTimeout(PRIMFEED_CONNECT_TIMEOUT);
 
     // print out pHeader for debuging using iterating over pHeader and using LL_DEBUGS
     const auto end(pHeader->end());
@@ -339,7 +339,7 @@ void FSPrimfeedAuth::validateRequest()
     {
         LL_DEBUGS("Primfeed") << "Header: " << it->first << " = " << it->second << LL_ENDL;
     }
-    
+
     auto self = shared_from_this();
     try
     {
@@ -370,7 +370,7 @@ void FSPrimfeedAuth::validateRequest()
     {
         LL_WARNS("Primfeed") << "Primfeed validation failed " << e.what() << LL_ENDL;
     }
-    
+
 }
 
 
@@ -439,7 +439,7 @@ void FSPrimfeedAuth::gotUserStatus(bool success, const LLSD &response) const
         FSPrimfeedConnect::instance().setConnectionState(FSPrimfeedConnect::PRIMFEED_CONNECTED);
         LLSD event_data = response;
         event_data["responseType"] = "primfeed_user_info";
-        sPrimfeedAuthPump->post(event_data);        
+        sPrimfeedAuthPump->post(event_data);
         mCallback(true, response);
         return;
     }

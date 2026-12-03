@@ -108,7 +108,7 @@ LLHUDText::LLHUDText(const U8 type) :
     LLPointer<LLHUDText> ptr(this);
     sTextObjects.insert(ptr);
     // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
-    mRoundedRectImgp = LLUI::getUIImage("Rounded_Rect"); // Taken from LLHUDNameTag, uses the existing art asset  
+    mRoundedRectImgp = LLUI::getUIImage("Rounded_Rect"); // Taken from LLHUDNameTag, uses the existing art asset
     mBackgroundHeight = 0.0f; // Default background height to 0.0
     mBackgroundWidth   = 0.0f; // <FS:minerjr> [FIRE-35078] Added background width independent of the LLHUDTexts mWidth
     mBackgroundOffsetY = 0.0f; // Default background Y offset to 0.0
@@ -126,7 +126,7 @@ void LLHUDText::render()
     {
         // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
         //LLGLDepthTest gls_depth(GL_TRUE, GL_FALSE);
-        // If the current text object is highighed and the use hover highlight feature is enabled, then 
+        // If the current text object is highighed and the use hover highlight feature is enabled, then
         // disable writing to the depth buffer
         static LLCachedControl<bool> mbUseHoverHighlight(gSavedSettings, "FSHudTextUseHoverHighlight");
         // <FS:minerjr> [FIRE-35102] - Hover text appearing through walls in Beta 7.1.12.7737
@@ -134,7 +134,7 @@ void LLHUDText::render()
         // to the previous state. So by having the LLGLDepthTest in the if statements, they were
         // never applied.
         LLGLDepthTest gls_depth(mbUseHoverHighlight && mbIsHighlighted ? GL_FALSE : GL_TRUE, GL_FALSE);
-        // </FS:minerjr> [FIRE-35019] </FS:minerjr> [FIRE-35102]	
+        // </FS:minerjr> [FIRE-35019] </FS:minerjr> [FIRE-35102]
         //LLGLDisable gls_stencil(GL_STENCIL_TEST);
         renderText();
     }
@@ -154,7 +154,7 @@ void LLHUDText::renderText()
     LLColor4 shadow_color(0.f, 0.f, 0.f, 1.f);
     F32 alpha_factor = 1.f;
     LLColor4 text_color = mColor;
-    // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights	
+    // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
     //if (mDoFade)
     static LLCachedControl<bool> mbUseHoverHighlight(gSavedSettings, "FSHudTextUseHoverHighlight"); // Flag to indicate if hover highlight of prims is enabled
     static LLCachedControl<S32>  mShowBackground(gSavedSettings, "FSHudTextShowBackground"); // Show background values (0 - off, 1 - only highlighted prims, 2 - all prims)
@@ -209,8 +209,8 @@ void LLHUDText::renderText()
         if (mbUseHoverHighlight && mbIsHighlighted)
         {
             bg_color.setAlpha(mShowBackground == SHOW_BACKGROUND_ONLY_HIGHLIGHTED ? background_opacity : alpha_factor);
-        }        
-    }	
+        }
+    }
     // </FS:minerjr> [FIRE-35019]
 
     const S32 border_height = 16;
@@ -269,7 +269,7 @@ void LLHUDText::renderText()
 
     if ( (show_all_backgrounds || show_highlighted_background) && is_valid_source_object )
     {
-        LLRect screen_rect;        
+        LLRect screen_rect;
         screen_rect.setCenterAndSize(0, static_cast<S32>(lltrunc(-mBackgroundHeight / 2 + mOffsetY + mBackgroundOffsetY)), // <FS:minerjr> [FIRE-35078] llSetText(...) differences in latest Nightly Builds
                                      static_cast<S32>(lltrunc(mBackgroundWidth)), static_cast<S32>(lltrunc(mBackgroundHeight))); // Added background width independent of the LLHUDTexts mWidth </FS:minerjr>
         mRoundedRectImgp->draw3D(render_position, x_pixel_vec, y_pixel_vec, screen_rect, bg_color);
@@ -312,7 +312,7 @@ void LLHUDText::renderText()
 
             text_color = segment_iter->mColor;
             text_color.mV[VALPHA] *= alpha_factor;
-            // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights	
+            // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
             // If the text object is highlighted and use hover highlight is enabled, then reset the alpha factor (1.0f)
             if (mbUseHoverHighlight && mbIsHighlighted)
             {
@@ -518,7 +518,7 @@ void LLHUDText::updateVisibility()
 
     // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
     //if (!mTextSegments.size() || (mDoFade && (mLastDistance > mFadeDistance + mFadeRange)))
-    // Use local do fade check to allow highlighed objects to force text to be visible	
+    // Use local do fade check to allow highlighed objects to force text to be visible
     if (!mTextSegments.size() || (doFade && (mLastDistance > mFadeDistance + mFadeRange)))
     // </FS:minerjr> [FIRE-35019]
     {
@@ -632,7 +632,7 @@ void LLHUDText::updateSize()
     // <FS:minerjr> [FIRE-35078] llSetText(...) differences in latest Nightly Builds
     mBackgroundWidth = 0.0f; // Reset the current background width to 0
     // </FS:minerjr> [FIRE-35078]
-    // <FS:minerjr> [FIRE-35019] 
+    // <FS:minerjr> [FIRE-35019]
     S32 max_lines = getMaxLines();
 
     S32 start_segment;
@@ -646,7 +646,7 @@ void LLHUDText::updateSize()
         // <FS:minerjr> [FIRE-35019] Add LLHUDNameTag background to floating text and hover highlights
         //height += fontp->getLineHeight() - 1; // correction factor to match legacy font metrics
         //width = llmax(width, llmin(iter->getWidth(fontp), HUD_TEXT_MAX_WIDTH));
-        
+
         //If there is no blank on the current line, skip over it so that we don't make the window cover the empty space above or below a blank text box.
         if (!iter->isBlank())
         {
